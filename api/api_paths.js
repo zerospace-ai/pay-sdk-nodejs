@@ -4,4 +4,6 @@ module.exports = {
   PathCreateWallet: '/wallet/create',
   PathUserWithdrawByOpenID: '/partner/UserWithdrawByOpenID',
   PathGetWalletAddresses: '/wallet/getWalletAddresses',
+  PathNewOrder: '/api/v2/exchange/cashier/newOrder',
+  PathWalletBalance: '/wallet/balance',
 };

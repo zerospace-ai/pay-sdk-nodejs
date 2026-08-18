@@ -4,22 +4,24 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Telegram](https://img.shields.io/badge/chat-Telegram-blue?logo=telegram)](https://t.me/ZeroSerivce)
 
-## 🌟 CryptoPay nodejs SDKへようこそ
+## CryptoPay nodejs SDK へようこそ
 
-CryptoPay nodejs SDKは、nodejsで実装されたプロフェッショナルな暗号通貨サービスSDKで、ユーザー登録、ウォレット生成、入金コールバック通知、出金などの機能を提供します。
+CryptoPay nodejs SDK は、Node.js で実装されたプロフェッショナルな暗号通貨サービス SDK であり、ユーザー登録、ウォレット生成、入金コールバック通知、出金などの機能を提供します。
+これは広く使用されており、安全で安定しており、簡単に拡張できることが証明されています。
 
-長期使用を通じて、安全で安定し、拡張しやすいことが証明されています。
-
-ダウンロード：
+## インストール
 
 ```bash
 git clone https://github.com/zerospace-ai/pay-sdk-nodejs.git
 ```
 
-注意：nodejs 3.11 以上が必要です 🛠️
+> **注意:** コンパイルには nodejs 24+ が必要です。
 
-## 🚀 クイックスタート
-### 1. ⚙️ config.yaml
+## クイックスタート
+
+### 1. 設定の準備
+
+SDK を使用する前に、加盟店の認証情報と公開鍵/秘密鍵を含む `config.yaml` 設定ファイルを準備する必要があります。
 
 ```yaml
 ApiKey: "your_api_key"
@@ -29,104 +31,51 @@ PlatformRiskPubKey: "platform_risk_public_key"
 RsaPrivateKey: "your_rsa_private_key"
 ```
 
-フィールドの説明:
+> **💡 ヒント:** 加盟店自身の RSA キーペア (`RsaPrivateKey`) の生成方法や、詳細な認証とセキュリティのメカニズムについては、[認証とセキュリティ (authentication.md)](./authentication.md) をお読みください。
 
-• 🔑 ApiKey / ApiSecret:
+### 2. SDK の初期化とリクエストの送信
 
-マーチャントアカウント登録時にプラットフォームから割り当てられ、APIリクエスト認証に使用されます ✅。
+以下は、SDK インスタンスを初期化し、「新規ユーザー作成」API を呼び出す方法を示す完全な例です。
 
-• 🛡️ PlatformPubKey / PlatformRiskPubKey:
+```javascript
+const fs = require('fs');
+const yaml = require('js-yaml');
+const { CryptoPaySDK } = require('pay-sdk-nodejs');
 
-プラットフォームから提供される公開鍵で、プラットフォームから返されるデータやコールバックの署名を検証し、情報の信頼性を確保します。PlatformRiskPubKeyは主にリスクコントロール関連のイベント検証に使用されます ⚠️。
+(async () => {
+  // 1. 加载配置 / Load configuration
+  const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
+  
+  // 2. 创建 SDK 实例 / Create SDK instance
+  const sdk = new CryptoPaySDK({
+    apiKey: conf.ApiKey,
+    apiSecret: conf.ApiSecret,
+    platformPubKey: conf.PlatformPubKey,
+    platformRiskPubKey: conf.PlatformRiskPubKey,
+    rsaPrivateKey: conf.RsaPrivateKey,
+  });
 
-• 🗝️ RsaPrivateKey:
-
-マーチャントが生成したRSA秘密鍵で、リクエストに署名し、リクエスト内容が改ざんされていないことを保証します。重要な注意: 秘密鍵は機密に保つ必要があります 🔒、公開しないでください 🚫。
-
-### 2. RSAキーペアの生成 🔐
-
-リクエストに署名するためにRSAキーペアを使用してデータセキュリティを確保します。以下では、異なるオペレーティングシステムでキーペアを生成し、キー文字列を抽出する方法を説明します。
-
-#### 2.1 OpenSSLを使用してキーペアを生成
-
-```bash
-# 2048ビットの秘密鍵を生成
-openssl genrsa -out rsa_private_key.pem 2048
-
-# 秘密鍵から公開鍵を生成
-openssl rsa -in rsa_private_key.pem -out rsa_public_key.pem -pubout
+  // 3. 调用 API：构建注册新用户请求 / Call API: Build the create new user request
+  const openId = "PT00001"; // 用户的唯一标识符 / User's unique identifier
+  try {
+    const { data } = await sdk.createUser(openId);
+    console.log("Request successful", data);
+  } catch (err) {
+    console.error("Request failed", err.message);
+  }
+})();
 ```
 
-> 💡 Tip: 生成された公開鍵は、始めと終わりの -----BEGIN PUBLIC KEY----- / -----END PUBLIC KEY----- を削除し、改行を削除して1行の文字列に変換し、プラットフォームに提出します。
-> 
-> キー文字列を抽出し、公開鍵をプラットフォームに提出します 📤。
->
->MacとWindowsでのRSAキーペア生成コマンドはLinuxと同じです。
+## 重要な概念とナビゲーション
 
-#### 2.2 キー文字列の抽出 🔑
+この SDK をより効果的に使用するために、残りのドキュメントを次の順序で読むことをお勧めします。
 
-Mac/LinuxまたはGit Bash/WSL/Cygwinで:
+1. **[認証とセキュリティ (authentication.md)](./authentication.md)**: RSA キーペアの生成方法と、SDK とプラットフォーム間の署名検証メカニズムについて学習します。
+2. **[API リファレンス (api-reference.md)](./api-reference.md)**: サポートされているすべての API エンドポイント (ウォレット作成、出金など) と Webhook 形式の詳細な手順が含まれています。
+3. **[例とツール (examples.md)](./examples.md)**: より複雑なシナリオベースのコード例と、SDK 組み込みの CLI ツールの使用手順を確認します。
+4. **[付録 (appendix.md)](./appendix.md)**: サポートされている ChainID、トークンタイプ、コントラクトアドレスなどの静的ディクショナリ情報。
 
-```bash
-# 秘密鍵文字列を抽出
-grep -v '^-----' rsa_private_key.pem | tr -d '\n'; echo
+## お問い合わせ
 
-# 公開鍵文字列を抽出
-grep -v '^-----' rsa_public_key.pem | tr -d '\n'; echo
-```
-
-Windows
-
-PowerShellで秘密鍵と公開鍵文字列を抽出:
-
-```powershell
-# 秘密鍵
-Write-Output ((Get-Content rsa_private_key.pem | Where-Object {$_ -notmatch "^-----"}) -join "")
-
-# 公開鍵
-Write-Output ((Get-Content rsa_public_key.pem | Where-Object {$_ -notmatch "^-----"}) -join "")
-```
-
-> ⚠️ Note: 生成された秘密鍵は安全に保管し、漏洩しないようにしてください。
-
-
-### 🛠️ 3. SDKインスタンスの作成
-
-```js
-
-    const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
-    const sdk = new CryptoPaySDK({
-      apiKey: conf.ApiKey,
-      apiSecret: conf.ApiSecret,
-      platformPubKey: conf.PlatformPubKey,
-      platformRiskPubKey: conf.PlatformRiskPubKey,
-      rsaPrivateKey: conf.RsaPrivateKey,
-    });
-
-```
-
-## 🔑 キーコンセプト
-
-- 🆔 **OpenId**: ユーザーの一意の識別子、例えば "HASH1756194148"。
-- 🔐 **RSA Key**: リクエストの署名と検証に使用され、データセキュリティを確保します。
-- ✍️ **API Signature**: MD5とRSAアルゴリズムを使用してリクエストに署名し、改ざんされていないことを保証します。
-
-詳細なAPI説明については、[🧩 api-reference.md](./api-reference.md) と [🧩 examples.md](./examples.md) を参照してください。
-
-認証とセキュリティについては、[🧩 authentication.md](./authentication.md) を参照してください
-
-## 📎 付録
-
-より詳細な参照については、[付録](./appendix.md) ドキュメントを確認してください。以下の内容を含みます:
-
-- [🧩 ChainID List](./appendix.md#-chainid-リスト)
-- [🏷️ Token Types](./appendix.md#-トークンタイプ)
-- [🌐 Public Information](./appendix.md#-公開情報)
-- [🔰 Token Basic Information](./appendix.md#-トークン基本情報)
-
-> 💡 **Tip**: 付録では、サポートされているチェーン情報、トークンタイプ、および公開トークンデータを提供し、開発者がSDKを統合して使用しやすくします。
-
-## 📞 連絡先
-
-質問がある場合は、サービスプロバイダーに連絡してください。  
-💬 Telegram: [@ZeroSerivce](https://t.me/ZeroSerivce)
+ご不明な点がございましたら、サービスプロバイダーにお問い合わせください。  
+Telegram: [@ZeroSerivce](https://t.me/ZeroSerivce)

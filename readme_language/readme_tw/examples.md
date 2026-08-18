@@ -1,131 +1,100 @@
-# 範例 📝
+# 示例代碼與工具
 
-本文件提供 CryptoPay nodejs SDK 的使用範例，包括 Demo 運行、金鑰生成和回調處理。
+本文檔分為兩部分：
+1. **場景化代碼示例：** 演示在實際代碼中如何處理 API 的調用與驗證。
+2. **命令行工具指南：** 介紹如何使用 SDK 附帶的編譯後執行文件進行快速測試。
 
-## 1 SDK 實例物件 🛠️
+---
 
-### 1.1 所需配置 ⚙️
+## 1. 場景化代碼示例
 
-1. 註冊您的業務名稱並獲取 `ApiKey` 和 `ApiSecret`；
+### 1.1 完整的 API 調用與響應驗證
 
-2. 生成您自己的 `RSA` 金鑰對；
+以下代碼展示了如何利用 SDK 構建一個“創建用戶”請求，發送 HTTP 請求，並對平台返回的數據簽名進行安全驗證。
 
-3. 準備平台的 `RSA` 公鑰；
+```javascript
+const fs = require('fs');
+const yaml = require('js-yaml');
+const { CryptoPaySDK } = require('pay-sdk-nodejs');
 
-### 1.2 創建簽名物件 🔏
+(async () => {
+  // 1. 初始化 SDK / Initialize SDK
+  const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
+  const sdk = new CryptoPaySDK({
+    apiKey: conf.ApiKey,
+    apiSecret: conf.ApiSecret,
+    platformPubKey: conf.PlatformPubKey,
+    platformRiskPubKey: conf.PlatformRiskPubKey,
+    rsaPrivateKey: conf.RsaPrivateKey,
+  });
 
-1. 添加配置文件 `config.yaml`。
+  // 2. 生成请求参数和签名 Header / Generate request
+  const openId = "HASH1756194148";
 
-```yaml
-# 配置業務信息
-ApiKey: ""
-ApiSecret: ""
-# 平台公鑰
-PlatformPubKey: ""
-# 用於封鎖平台的公鑰
-PlatformRiskPubKey: ""
-# 您自己的私鑰
-RsaPrivateKey: ""
-```
-
-2. 加載配置文件並創建 API 物件。
-
-```js
-
-    const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
-    const sdk = new CryptoPaySDK({
-      apiKey: conf.ApiKey,
-      apiSecret: conf.ApiSecret,
-      platformPubKey: conf.PlatformPubKey,
-      platformRiskPubKey: conf.PlatformRiskPubKey,
-      rsaPrivateKey: conf.RsaPrivateKey,
-    });
-
-```
-
-### 1.3 創建並簽名請求數據。 ✍️
-
-讓我們以用戶創建為例。
-
-```js
-
-  async signPack(reqObj) {
-    const mapData = {};
-    for (const [k, v] of Object.entries(reqObj)) {
-      mapData[k] = String(v ?? '');
-    }
-
-    const dataStr = composeParams(mapData);
-    const timestamp = String(Date.now());
-    const sign = this.generateMD5Sign(dataStr, timestamp);
-
-    const jStr = JSON.stringify(reqObj);
-    const reqMapObj = toStringMap(jStr);
-
-    const privateKey = loadPrivateKeyFromBase64(this.sdk.config.rsaPrivateKey);
-    const rawStr = composeParams(reqMapObj);
-    const clientSign = signData(privateKey, rawStr);
-
-    // In Go, body is []byte JSON; for axios we send JSON string
-    return { body: jStr, timestamp, sign, clientSign };
-  }
-```
-
-### 1.4 填充並發起請求 🚀
-
-```js
-
-  async post(path, bodyObj) {
-    const { body, timestamp, sign, clientSign } = await this.signer.signPack(bodyObj);
-    const headers = {
-      key: this.sdk.getApiKey(),
-      timestamp,
-      sign,
-      clientSign,
-    };
-    const resp = await this.http.post(path, body, { headers });
-    return { data: resp.data, headers: resp.headers };
-  }
-```
-
-### 1.5 驗證解析返回數據 ✅
-
-```js
-
-  if (data && data.code === 1) {
-      const rsa = new (require('../api/api_rsa').RSAApi)(sdk.sdk);
-      const mapObj = require('../rsa_utils/rsa_utils').toStringMap(JSON.stringify(data));
+  // 3. 发送请求并自动验证响应签名 / Send request and verify response signature automatically
+  try {
+    const { data } = await sdk.createUser(openId);
+    
+    // 验证签名 / Verify signature
+    if (data && data.code === 1) {
+      const { RSAApi } = require('./api/api_rsa');
+      const rsa = new RSAApi(sdk.sdk);
+      const { toStringMap } = require('./rsa_utils/rsa_utils');
+      const mapObj = toStringMap(JSON.stringify(data));
       await rsa.verifyRSAsignature(mapObj, data.sign);
-      console.log('VerifyRSAsignature success');
-  } else {
-      console.log('Skip RSA verify since code != 1');
+      console.log("✅ 验证通过！/ Verified! OpenId:", data.data.OpenId);
+    }
+  } catch (err) {
+    console.error("请求失败 / Request failed:", err.message);
   }
+})();
 ```
 
-## 2. 執行命令 📞
 
-### 2.1. 註冊新使用者 🆕
+---
 
-進入 SDK 的 **pay\_sdk\_nodejs/** 目錄，在其中的 **config.yaml** 檔案裡修改 **UserOpenId** 欄位。
+## 2. 命令行與示例運行指南
 
-接著執行 `node example/create_user.js` 來在平台上註冊一個新使用者。
+SDK 提供了快速測試各接口的示例腳本。
 
-如果嘗試註冊已經註冊過的 **UserOpenId**，將會回傳錯誤。
+### 2.1 運行示例腳本
 
-### 2.2. 錢包註冊 💼
+使用 Node.js 直接運行 `example/` 目錄下的各接口腳本：
+* **Windows / Mac / Linux:** `node example/create_user.js`
 
-進入 SDK 的 **pay\_sdk\_nodejs/** 目錄，在 **config.yaml** 檔案中填寫 **UserOpenId** 和 **ChainID** 欄位。
+### 2.2 準備配置文件
 
-接著執行 `node example/create_wallet.js` 來完成使用者在平台上的錢包註冊。
+運行腳本前，請確保將配置好的 `config.yaml` 文件放置在項目根目錄中。
 
-### 2.3. 取得充值地址 📍
+### 2.3 測試各接口命令
 
-進入 SDK 的 **pay\_sdk\_nodejs/** 目錄，在 **config.yaml** 檔案中填寫 **UserOpenId** 和 **ChainIDs** 欄位。
+#### 註冊新用戶
+1. 在 `config.yaml` 中修改 `UserOpenId` 字段。
+2. 運行 `./create_user` (或雙擊 `create_user.exe`)。
+3. 若該 OpenId 已註冊，工具將返回錯誤。
 
-接著執行 `node example/get_wallet_addresses.js`。
+#### 錢包註冊
+1. 在 `config.yaml` 中指定 `UserOpenId` 和 `ChainID`。
+2. 運行 `node example/create_wallet.js`。
 
-### 2.4. 提現 💸
+#### 獲取充值地址
+1. 在 `config.yaml` 中指定 `UserOpenId` 和需要查詢的 `ChainIDs` (例如 "1,56")。
+2. 運行 `node example/get_wallet_addresses.js`。
 
-進入 SDK 的 **pay\_sdk\_nodejs/** 目錄，在 **config.yaml** 檔案中填寫 **UserOpenId**、**TokenId**、**Amount**、**AddressTo**、**SafeCheckCode** 和 **CallbackUrl** 欄位。
+#### 申請提現
+1. 在 `config.yaml` 中指定：
+   * `UserOpenId`
+   * `TokenId`
+   * `Amount`
+   * `AddressTo`
+   * `SafeCheckCode` (唯一的訂單防重碼)
+   * `CallbackUrl`
+2. 運行 `node example/user_withdraw_by_open_id.js`。
 
-接著執行 `node example/user_withdraw_by_open_id.js`。
+#### 創建收銀台訂單
+1. 在 `config.yaml` 中指定 `OutOrderNo`, `TokenId`, `Quantity`, `NotifyUrl`。
+2. 運行 `node example/new_order.js`。
+
+#### 查詢錢包餘額
+1. 在 `config.yaml` 中指定 `WalletAddress`, `ContractAddress`, `WalletBalanceChainId`。
+2. 運行 `node example/wallet_balance.js`。

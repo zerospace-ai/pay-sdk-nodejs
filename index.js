@@ -31,10 +31,30 @@ class CryptoPaySDK {
     });
   }
 
-   async signClient(reqBody) {
-    return this.client.signClient(reqBody);
+  async newOrder(outOrderNo, tokenId, quantity, notifyUrl) {
+    return this.client.post(paths.PathNewOrder, {
+      outOrderNo,
+      tokenId,
+      quantity,
+      notifyUrl,
+    });
   }
 
+  async getWalletBalance(address, contractAddress, chainId) {
+    return this.client.post(paths.PathWalletBalance, {
+      address,
+      contractAddress,
+      chainId,
+    });
+  }
+
+  async walletBalance(address, contractAddress, chainId) {
+    return this.getWalletBalance(address, contractAddress, chainId);
+  }
+
+  async signClient(reqBody) {
+    return this.client.signClient(reqBody);
+  }
 }
 
 module.exports = { CryptoPaySDK };

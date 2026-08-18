@@ -1,131 +1,100 @@
-# Örnekler 📝
+# Örnekler ve Araçlar
 
-Bu belge, CryptoPay nodejs SDK'sı için kullanım örnekleri sağlar, Demo çalıştırma, anahtar üretimi ve geri arama işleme dahil.
+Bu belge iki bölüme ayrılmıştır:
+1. **Senaryo Tabanlı Kod Örnekleri:** Pratik kodda API çağrılarının ve doğrulamalarının nasıl işleneceğini gösterir.
+2. **CLI Araçları Kılavuzu:** Hızlı test için SDK'da bulunan derlenmiş yürütülebilir dosyaların nasıl kullanılacağını açıklar.
 
-## 1 SDK Örnek Nesnesi 🛠️
+---
 
-### 1.1 Gerekli Yapılandırma ⚙️
+## 1. Senaryo Tabanlı Kod Örnekleri
 
-1. İşletme adınızı kaydedin ve `ApiKey` ve `ApiSecret` elde edin;
+### 1.1 Tam API Çağrısı ve Yanıt Doğrulaması
 
-2. Kendi `RSA` anahtar çiftinizi üretin;
+Aşağıdaki kod, bir "Kullanıcı Oluştur" isteği oluşturmak, HTTP isteğini göndermek ve platform tarafından döndürülen verilerin imzasının güvenliğini doğrulamak için SDK'nın nasıl kullanılacağını gösterir.
 
-3. Platformun `RSA` genel anahtarını hazırlayın;
+```javascript
+const fs = require('fs');
+const yaml = require('js-yaml');
+const { CryptoPaySDK } = require('pay-sdk-nodejs');
 
-### 1.2 İmza Nesnesi Oluşturma 🔏
+(async () => {
+  // 1. 初始化 SDK / Initialize SDK
+  const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
+  const sdk = new CryptoPaySDK({
+    apiKey: conf.ApiKey,
+    apiSecret: conf.ApiSecret,
+    platformPubKey: conf.PlatformPubKey,
+    platformRiskPubKey: conf.PlatformRiskPubKey,
+    rsaPrivateKey: conf.RsaPrivateKey,
+  });
 
-1. Bir yapılandırma dosyası `config.yaml` ekleyin.
+  // 2. 生成请求参数和签名 Header / Generate request
+  const openId = "HASH1756194148";
 
-```yaml
-# İşletme bilgilerini yapılandırın
-ApiKey: ""
-ApiSecret: ""
-# Platform genel anahtarı
-PlatformPubKey: ""
-# Platformu engellemek için genel anahtar
-PlatformRiskPubKey: ""
-# Kendi özel anahtarınız
-RsaPrivateKey: ""
-```
-
-2. Yapılandırma dosyasını yükleyin ve API nesnesini oluşturun.
-
-```js
-
-    const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
-    const sdk = new CryptoPaySDK({
-      apiKey: conf.ApiKey,
-      apiSecret: conf.ApiSecret,
-      platformPubKey: conf.PlatformPubKey,
-      platformRiskPubKey: conf.PlatformRiskPubKey,
-      rsaPrivateKey: conf.RsaPrivateKey,
-    });
-
-```
-
-### 1.3 İstek Verilerini Oluşturma ve İmzalama ✍️
-
-Kullanıcı oluşturmayı örnek olarak kullanalım.
-
-```js
-
-  async signPack(reqObj) {
-    const mapData = {};
-    for (const [k, v] of Object.entries(reqObj)) {
-      mapData[k] = String(v ?? '');
-    }
-
-    const dataStr = composeParams(mapData);
-    const timestamp = String(Date.now());
-    const sign = this.generateMD5Sign(dataStr, timestamp);
-
-    const jStr = JSON.stringify(reqObj);
-    const reqMapObj = toStringMap(jStr);
-
-    const privateKey = loadPrivateKeyFromBase64(this.sdk.config.rsaPrivateKey);
-    const rawStr = composeParams(reqMapObj);
-    const clientSign = signData(privateKey, rawStr);
-
-    // In Go, body is []byte JSON; for axios we send JSON string
-    return { body: jStr, timestamp, sign, clientSign };
-  }
-```
-
-### 1.4 İsteği Doldurma ve Başlatma 🚀
-
-```js
-
-  async post(path, bodyObj) {
-    const { body, timestamp, sign, clientSign } = await this.signer.signPack(bodyObj);
-    const headers = {
-      key: this.sdk.getApiKey(),
-      timestamp,
-      sign,
-      clientSign,
-    };
-    const resp = await this.http.post(path, body, { headers });
-    return { data: resp.data, headers: resp.headers };
-  }
-```
-
-### 1.5 Dönüş Verilerini Doğrulama ve Ayrıştırma ✅
-
-```js
-
-  if (data && data.code === 1) {
-      const rsa = new (require('../api/api_rsa').RSAApi)(sdk.sdk);
-      const mapObj = require('../rsa_utils/rsa_utils').toStringMap(JSON.stringify(data));
+  // 3. 发送请求并自动验证响应签名 / Send request and verify response signature automatically
+  try {
+    const { data } = await sdk.createUser(openId);
+    
+    // 验证签名 / Verify signature
+    if (data && data.code === 1) {
+      const { RSAApi } = require('./api/api_rsa');
+      const rsa = new RSAApi(sdk.sdk);
+      const { toStringMap } = require('./rsa_utils/rsa_utils');
+      const mapObj = toStringMap(JSON.stringify(data));
       await rsa.verifyRSAsignature(mapObj, data.sign);
-      console.log('VerifyRSAsignature success');
-  } else {
-      console.log('Skip RSA verify since code != 1');
+      console.log("✅ 验证通过！/ Verified! OpenId:", data.data.OpenId);
+    }
+  } catch (err) {
+    console.error("请求失败 / Request failed:", err.message);
   }
+})();
 ```
 
-## 2. Komutları çalıştırın 📞
 
-### 2.1. Yeni kullanıcı kaydı 🆕
+---
 
-SDK'nın **pay\_sdk\_nodejs/** dizinine gidin ve **config.yaml** dosyasında **UserOpenId** alanını değiştirin.
+## 2. Komut Satırı ve Örnek Çalıştırma Kılavuzu
 
-Sonra `node example/create_user.js` çalıştırarak platformda yeni bir kullanıcı kaydedin.
+SDK, her API uç noktasını hızlı bir şekilde test etmek için örnek komut dosyaları sağlar.
 
-Zaten kayıtlı bir **UserOpenId** tekrar kaydedilmeye çalışılırsa hata döner.
+### 2.1 Örnek Komut Dosyalarını Çalıştırma
 
-### 2.2. Cüzdan kaydı 💼
+Node.js kullanarak `example/` dizinindeki komut dosyalarını doğrudan çalıştırın:
+* **Windows / Mac / Linux:** `node example/create_user.js`
 
-**pay\_sdk\_nodejs/** dizinine gidin ve **config.yaml** dosyasında **UserOpenId** ve **ChainID** alanlarını belirtin.
+### 2.2 Yapılandırma Dosyasını Hazırlama
 
-Sonra `node example/create_wallet.js` çalıştırarak kullanıcının cüzdan kaydını tamamlayın.
+Komut dosyalarını çalıştırmadan önce, yapılandırılmış `config.yaml` dosyasının projenin kök dizinine yerleştirildiğinden emin olun.
 
-### 2.3. Yatırım adresini alın 📍
+### 2.3 Uç Nokta Komutlarını Test Etme
 
-**pay\_sdk\_nodejs/** dizinine gidin ve **config.yaml** dosyasında **UserOpenId** ve **ChainIDs** alanlarını belirtin.
+#### Yeni Kullanıcı Kaydet
+1. `config.yaml` içindeki `UserOpenId` alanını değiştirin.
+2. `node example/create_user.js` komutunu çalıştırın.
+3. OpenId zaten kayıtlıysa, araç bir hata döndürür.
 
-Sonra `node example/get_wallet_addresses.js` çalıştırın.
+#### Cüzdan Kaydı
+1. `config.yaml` içinde `UserOpenId` ve `ChainID` değerlerini belirtin.
+2. `node example/create_wallet.js` komutunu çalıştırın.
 
-### 2.4. Para çekme 💸
+#### Para Yatırma Adreslerini Al
+1. `config.yaml` içinde `UserOpenId` ve sorgulanan `ChainIDs` değerlerini (örneğin, "1,56") belirtin.
+2. `node example/get_wallet_addresses.js` komutunu çalıştırın.
 
-**pay\_sdk\_nodejs/** dizinine gidin ve **config.yaml** dosyasında **UserOpenId**, **TokenId**, **Amount**, **AddressTo**, **SafeCheckCode**, **CallbackUrl** alanlarını belirtin.
+#### Para Çekme Başvurusu
+1. `config.yaml` içinde aşağıdakileri belirtin:
+   * `UserOpenId`
+   * `TokenId`
+   * `Amount`
+   * `AddressTo`
+   * `SafeCheckCode` (Benzersiz sipariş kopyalamayı önleme kodu)
+   * `CallbackUrl`
+2. `node example/user_withdraw_by_open_id.js` komutunu çalıştırın.
 
-Sonra `node example/user_withdraw_by_open_id.js` çalıştırın.
+#### Kasa Siparişi Oluştur
+1. `config.yaml` dosyasında `OutOrderNo`, `TokenId`, `Quantity` ve `NotifyUrl` bilgilerini belirtin.
+2. `node example/new_order.js` komutunu çalıştırın.
+
+#### Cüzdan Bakiyesini Sorgula
+1. `config.yaml` içinde `WalletAddress`, `ContractAddress` ve `WalletBalanceChainId` değerlerini belirtin.
+2. `node example/wallet_balance.js` komutunu çalıştırın.

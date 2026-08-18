@@ -1,25 +1,27 @@
 # CryptoPay nodejs SDK
 
 ![nodejs Version](https://img.shields.io/badge/nodejs-24+-blue.svg)
-[![Lisans: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Telegram](https://img.shields.io/badge/chat-Telegram-blue?logo=telegram)](https://t.me/ZeroSerivce)
 
-## 🌟 CryptoPay nodejs SDK'ya Hoş Geldiniz
+## CryptoPay nodejs SDK'ya Hoş Geldiniz
 
-CryptoPay nodejs SDK, nodejs ile uygulanan profesyonel bir kripto para hizmeti SDK'sıdır ve kullanıcı kaydı, cüzdan oluşturma, para yatırma geri çağrı bildirimleri, para çekme ve diğer işlevleri sağlar.
+CryptoPay nodejs SDK, Node.js ile uygulanan ve kullanıcı kaydı, cüzdan oluşturma, para yatırma geri çağırma (callback) bildirimleri ve para çekme gibi işlevler sağlayan profesyonel bir kripto para hizmeti SDK'sıdır.
+Yaygın olarak kullanılmış olup güvenli, kararlı ve kolayca genişletilebilir olduğu kanıtlanmıştır.
 
-Uzun süreli kullanım ile güvenli, istikrarlı ve genişletilmesi kolay olduğu kanıtlanmıştır.
-
-İndir:
+## Kurulum
 
 ```bash
 git clone https://github.com/zerospace-ai/pay-sdk-nodejs.git
 ```
 
-Not: nodejs 24+ gereklidir 🛠️.
+> **Not:** Derleme için nodejs 24+ gerekir.
 
-## 🚀 Hızlı Başlangıç
-### 1. ⚙️ config.yaml
+## Hızlı Başlangıç
+
+### 1. Yapılandırmayı Hazırlama
+
+SDK'yı kullanmadan önce, tüccarın kimlik doğrulama bilgilerini ve genel/özel anahtarlarını içeren `config.yaml` yapılandırma dosyasını hazırlamanız gerekir:
 
 ```yaml
 ApiKey: "your_api_key"
@@ -29,104 +31,51 @@ PlatformRiskPubKey: "platform_risk_public_key"
 RsaPrivateKey: "your_rsa_private_key"
 ```
 
-Alan açıklamaları:
+> **💡 İpucu:** Tüccarın kendi RSA anahtar çiftini (`RsaPrivateKey`) nasıl oluşturacağı ve ayrıntılı kimlik doğrulama ile güvenlik mekanizmaları hakkında ayrıntılar için lütfen [Kimlik Doğrulama ve Güvenlik (authentication.md)](./authentication.md) bölümünü okuyun.
 
-• 🔑 ApiKey / ApiSecret:
+### 2. SDK'yı Başlatma ve İstek Gönderme
 
-Tüccar hesabı kaydederken platform tarafından atanır, API isteği kimlik doğrulaması için kullanılır ✅.
+Aşağıda, SDK örneğini nasıl başlatacağınızı ve "Yeni Kullanıcı Oluştur" API'sini nasıl çağıracağınızı gösteren eksiksiz bir örnek bulunmaktadır:
 
-• 🛡️ PlatformPubKey / PlatformRiskPubKey:
+```javascript
+const fs = require('fs');
+const yaml = require('js-yaml');
+const { CryptoPaySDK } = require('pay-sdk-nodejs');
 
-Platform tarafından sağlanan genel anahtarlar, platform tarafından döndürülen verileri veya geri çağrı imzalarını doğrulamak için kullanılır, bilgi kaynaklarının güvenilir olmasını sağlar. PlatformRiskPubKey esas olarak risk kontrolü ile ilgili olay doğrulaması için kullanılır ⚠️.
+(async () => {
+  // 1. 加载配置 / Load configuration
+  const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
+  
+  // 2. 创建 SDK 实例 / Create SDK instance
+  const sdk = new CryptoPaySDK({
+    apiKey: conf.ApiKey,
+    apiSecret: conf.ApiSecret,
+    platformPubKey: conf.PlatformPubKey,
+    platformRiskPubKey: conf.PlatformRiskPubKey,
+    rsaPrivateKey: conf.RsaPrivateKey,
+  });
 
-• 🗝️ RsaPrivateKey:
-
-Tüccar tarafından oluşturulan RSA özel anahtarı, istekleri imzalamak için kullanılır, istek içeriğinin değiştirilmediğini sağlar. Önemli not: Özel anahtar gizli tutulmalıdır 🔒, ifşa etmeyin 🚫.
-
-### 2. RSA Anahtar Çifti Oluşturma 🔐
-
-İstekleri imzalamak için RSA anahtar çifti kullanarak veri güvenliğini sağlar. Aşağıda farklı işletim sistemlerinde anahtar çifti oluşturma ve anahtar dizelerini çıkarma açıklanmaktadır.
-
-#### 2.1 OpenSSL Kullanarak Anahtar Çifti Oluşturma
-
-```bash
-# 2048-bit özel anahtar oluştur
-openssl genrsa -out rsa_private_key.pem 2048
-
-# Özel anahtardan genel anahtar oluştur
-openssl rsa -in rsa_private_key.pem -out rsa_public_key.pem -pubout
+  // 3. 调用 API：构建注册新用户请求 / Call API: Build the create new user request
+  const openId = "PT00001"; // 用户的唯一标识符 / User's unique identifier
+  try {
+    const { data } = await sdk.createUser(openId);
+    console.log("Request successful", data);
+  } catch (err) {
+    console.error("Request failed", err.message);
+  }
+})();
 ```
 
-> 💡 İpucu: Oluşturulan genel anahtar, başlangıç ve bitiş -----BEGIN PUBLIC KEY----- / -----END PUBLIC KEY----- kaldırılmalı, satır sonları kaldırılmalı, tek satır dizesine dönüştürülmeli ve platforma gönderilmelidir.
-> 
-> Anahtar dizelerini çıkarın ve genel anahtarı platforma gönderin 📤.
->
->Mac ve Windows'ta RSA anahtar çiftlerini oluşturma komutları Linux ile aynıdır.
+## Temel Kavramlar ve Gezinme
 
-#### 2.2 Anahtar Dizelerini Çıkarma 🔑
+Bu SDK'yı daha iyi kullanabilmek için geri kalan belgeleri aşağıdaki sırayla okumanızı öneririz:
 
-Mac/Linux veya Git Bash/WSL/Cygwin'da:
+1. **[Kimlik Doğrulama ve Güvenlik (authentication.md)](./authentication.md)**: RSA anahtar çiftlerinin nasıl oluşturulacağını ve SDK ile platform arasındaki imza doğrulama mekanizmasını öğrenin.
+2. **[API Referansı (api-reference.md)](./api-reference.md)**: Desteklenen tüm API uç noktaları (örneğin, cüzdan oluşturma, para çekme) ve Webhook formatları için ayrıntılı talimatlar içerir.
+3. **[Örnekler ve Araçlar (examples.md)](./examples.md)**: Daha karmaşık senaryo tabanlı kod örneklerini ve SDK'nın yerleşik CLI araçlarının kullanım talimatlarını görün.
+4. **[Ek (appendix.md)](./appendix.md)**: Desteklenen ChainID'ler, token türleri ve sözleşme adresleri gibi statik sözlük bilgileri.
 
-```bash
-# Özel anahtar dizesini çıkar
-grep -v '^-----' rsa_private_key.pem | tr -d '\n'; echo
+## İletişim
 
-# Genel anahtar dizesini çıkar
-grep -v '^-----' rsa_public_key.pem | tr -d '\n'; echo
-```
-
-Windows
-
-PowerShell ile özel ve genel anahtar dizelerini çıkarma:
-
-```powershell
-# Özel anahtar
-Write-Output ((Get-Content rsa_private_key.pem | Where-Object {$_ -notmatch "^-----"}) -join "")
-
-# Genel anahtar
-Write-Output ((Get-Content rsa_public_key.pem | Where-Object {$_ -notmatch "^-----"}) -join "")
-```
-
-> ⚠️ Not: Oluşturulan özel anahtar güvenli tutulmalı ve sızdırılmamalıdır.
-
-
-### 🛠️ 3. SDK Örneği Oluşturma
-
-```js
-
-    const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
-    const sdk = new CryptoPaySDK({
-      apiKey: conf.ApiKey,
-      apiSecret: conf.ApiSecret,
-      platformPubKey: conf.PlatformPubKey,
-      platformRiskPubKey: conf.PlatformRiskPubKey,
-      rsaPrivateKey: conf.RsaPrivateKey,
-    });
-
-```
-
-## 🔑 Ana Kavramlar
-
-- 🆔 **OpenId**: Kullanıcının benzersiz tanımlayıcısı, örneğin "HASH1756194148".
-- 🔐 **RSA Anahtarı**: İstekleri imzalamak ve doğrulamak için kullanılır, veri güvenliğini sağlar.
-- ✍️ **API İmzası**: İstekleri imzalamak için MD5 ve RSA algoritmalarını kullanır, değiştirilmediğini sağlar.
-
-Ayrıntılı API açıklamaları için lütfen [🧩 api-reference.md](./api-reference.md) ve [🧩 examples.md](./examples.md) dosyalarına bakın.
-
-Kimlik Doğrulama ve Güvenlik için lütfen [🧩 authentication.md](./authentication.md) dosyasına bakın
-
-## 📎 Ek
-
-Daha ayrıntılı referanslar için lütfen [Ek](./appendix.md) belgesine bakın, aşağıdaki içerikleri içerir:
-
-- [🧩 ChainID Listesi](./appendix.md#-chainid-listesi)
-- [🏷️ Token Türleri](./appendix.md#-token-türü)
-- [🌐 Genel Bilgiler](./appendix.md#-genel-bilgiler)
-- [🔰 Token Temel Bilgileri](./appendix.md#-token-temel-bilgileri)
-
-> 💡 **İpucu**: Ek, desteklenen zincir bilgilerini, token türlerini ve genel token verilerini sağlar, geliştiricilerin SDK'yi entegre etmesini ve kullanmasını kolaylaştırır.
-
-## 📞 İletişim
-
-Herhangi bir sorunuz varsa, lütfen hizmet sağlayıcısıyla iletişime geçin.  
-💬 Telegram: [@ZeroSerivce](https://t.me/ZeroSerivce)
+Herhangi bir sorunuz varsa, lütfen servis sağlayıcısıyla iletişime geçin:  
+Telegram: [@ZeroSerivce](https://t.me/ZeroSerivce)

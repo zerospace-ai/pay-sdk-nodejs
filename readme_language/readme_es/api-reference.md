@@ -1,32 +1,57 @@
-# Referencia de API 📚
+# Referencia de API
 
-Este documento detalla todas las interfaces de API del CryptoPay nodejs SDK, incluyendo parámetros de solicitud, parámetros de retorno y ejemplos.
+Este documento detalla todos los puntos finales de la API del CryptoPay Node.js SDK, incluidos los parámetros de solicitud, los parámetros de retorno y los ejemplos.
 
-## Registrar Nuevo Usuario (create_user)🆕🧑‍💻
+## Tabla de Contenido
 
-### Concepto
-Crear un nuevo usuario en la plataforma, requiriendo el ID único del usuario, es decir, UserOpenId.
+1. [Información Pública Global](#1-información-pública-global)
+2. [Crear Nuevo Usuario (create_user)](#2-crear-nuevo-usuario-create_user)
+3. [Crear Billetera (create_wallet)](#3-crear-billetera-create_wallet)
+4. [Obtener Direcciones de Depósito (get_wallet_addresses)](#4-obtener-direcciones-de-depósito-get_wallet_addresses)
+5. [Retiro de Usuario (user_withdraw_by_open_id)](#5-retiro-de-usuario-user_withdraw_by_open_id)
+6. [Revisión Secundaria de Orden de Retiro (Webhook)](#6-revisión-secundaria-de-orden-de-retiro-webhook)
+7. [Notificación de callback de depósito y retiro (Webhook)](#7-notificación-de-callback-de-depósito-y-retiro-webhook)
+8. [Crear orden de caja (new_order)](#8-crear-orden-de-caja-new_order)
+9. [Callback de éxito de pago de orden de caja (Webhook)](#9-callback-de-éxito-de-pago-de-orden-de-caja-webhook)
+10. [Consultar Saldo de Billetera (wallet_balance)](#10-consultar-saldo-de-billetera-wallet_balance)
+
+---
+
+## 1. Información Pública Global
+
+Todos los datos de respuesta JSON devueltos por la plataforma siguen esta estructura pública:
+
+| Nombre del Campo | Tipo | Ejemplo | Descripción |
+| :--- | :--- | :--- | :--- |
+| `code` | integer | `1` | Código de estado global. `1` representa éxito, `0` o `-1` representa falla |
+| `msg` | string | `ok` | Descripción de texto devuelta |
+| `data` | object | `{"OpenId":"PT00001"}` | Contenido de datos específico devuelto, variando según la API |
+| `timestamp` | string | `"1725439986754"` | Marca de tiempo UTC (milisegundos) |
+| `sign` | string | `9e0ccfe3915e...` | Firma generada por la plataforma utilizando su clave privada RSA sobre los datos de respuesta |
+
+---
+
+## 2. Crear Nuevo Usuario (create_user)
+
+### Descripción de la API
+Crea un nuevo usuario de plataforma, requiriendo el ID único del usuario, que es el UserOpenId.
 
 ### Solicitud HTTP
-- Nombre de la Interface: create_user
-- URL: https://sandbox-api.privatex.io/sdk/user/create
-- Método: POST
+* **URL:** `https://sandbox-api.privatex.io/sdk/user/create`
+* **Método:** `POST`
 
 ### Parámetros de Solicitud
-| Nombre del Parámetro | Requerido | Tipo   | Descripción                                             |
-| ------ | ---- | ------ | ------------------------------------------------ |
-| OpenId | Sí   | string | Se recomienda usar el prefijo estándar de la plataforma + ID único del usuario para formar OpenId |
+| Nombre del Parámetro | Requerido | Tipo | Descripción |
+| :--- | :--- | :--- | :--- |
+| `OpenId` | Sí | string | Se recomienda utilizar el prefijo estándar de la plataforma + el ID único del usuario para formar el OpenId. |
 
-### Parámetros de Retorno
-| Nombre del Parámetro      | Tipo   | Descripción            |
-| ----------- | ------ | --------------- |
-| code        | int    | Código de estado global      |
-| msg         | string | Descripción de estado        |
-| data.OpenId | string | OpenId único del usuario |
-| sign        | string | Firma de la plataforma        |
+### Parámetros de Respuesta
+*(Incluye Información Global)*
+| Nombre del Parámetro | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `data.OpenId` | string | OpenId único del usuario |
 
-### Ejemplo
-Ejemplo de Solicitud:
+### Código de Ejemplo (cURL)
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/user/create' \
 --header 'key: vratson2i5hjxgkd' \
@@ -38,47 +63,32 @@ curl --location 'https://sandbox-api.privatex.io/sdk/user/create' \
   "OpenId":"PT00001"
 }'
 ```
-Ejemplo de Retorno:
-```json
-{
-    "code": 1,
-    "msg": "ok",
-    "data": {
-        "OpenId": "PT00001"
-    },
-    "sign": "..."
-}
-```
 
-Para Autenticación y Seguridad, consulte [🧩 authentication.md](./authentication.md)
+---
 
-## Crear Billetera (create_wallet) 💰
+## 3. Crear Billetera (create_wallet)
 
-### Concepto
-Crear una cuenta de billetera para el usuario en la red blockchain correspondiente.
+### Descripción de la API
+Crea una cuenta de billetera para el usuario en la red blockchain especificada.
 
 ### Solicitud HTTP
-- Nombre de la Interface: create_wallet
-- URL: https://sandbox-api.privatex.io/sdk/wallet/create
-- Método: POST
+* **URL:** `https://sandbox-api.privatex.io/sdk/wallet/create`
+* **Método:** `POST`
 
 ### Parámetros de Solicitud
-| Nombre del Parámetro  | Requerido | Tipo   | Descripción            |
-| ------- | ---- | ------ | --------------- |
-| ChainID | Sí   | string | ID de la cadena           |
-| OpenId  | Sí   | string | OpenId único del usuario |
+| Nombre del Parámetro | Requerido | Tipo | Descripción |
+| :--- | :--- | :--- | :--- |
+| `ChainID` | Sí | string | ID de Cadena (Ver Apéndice) |
+| `OpenId` | Sí | string | OpenId único del usuario |
 
-### Parámetros de Retorno
-| Nombre del Parámetro       | Tipo   | Descripción            |
-| ------------ | ------ | --------------- |
-| code         | int    | Código de estado global      |
-| msg          | string | Descripción de estado        |
-| data.address | string | Dirección de la billetera        |
-| data.OpenId  | string | OpenId único del usuario |
-| sign         | string | Firma de la plataforma        |
+### Parámetros de Respuesta
+*(Incluye Información Global)*
+| Nombre del Parámetro | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `data.address` | string | Dirección de la Billetera |
+| `data.OpenId` | string | OpenId único del usuario |
 
-### Ejemplo
-Ejemplo de Solicitud:
+### Código de Ejemplo (cURL)
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/wallet/create' \
 --header 'key: vratson2i5hjxgkd' \
@@ -91,45 +101,31 @@ curl --location 'https://sandbox-api.privatex.io/sdk/wallet/create' \
   "ChainID":"1"
 }'
 ```
-Ejemplo de Retorno:
-```json
-{
-    "code": 1,
-    "msg": "ok",
-    "data": {
-        "address": "...",
-        "OpenId": "PT00001"
-    },
-    "sign": "..."
-}
-```
 
-## Obtener Dirección de Depósito (get_wallet_addresses)💳
+---
 
-### Concepto
-Obtener la dirección de depósito de la billetera blockchain del usuario.
+## 4. Obtener Direcciones de Depósito (get_wallet_addresses)
+
+### Descripción de la API
+Obtiene las direcciones de depósito de billeteras blockchain para un usuario (admite consultas por lotes a través de múltiples cadenas).
 
 ### Solicitud HTTP
-- Nombre de la Interface: get_wallet_addresses
-- URL: https://sandbox-api.privatex.io/sdk/wallet/getWalletAddresses
-- Método: POST
+* **URL:** `https://sandbox-api.privatex.io/sdk/wallet/getWalletAddresses`
+* **Método:** `POST`
 
 ### Parámetros de Solicitud
-| Nombre del Parámetro   | Requerido | Tipo   | Descripción                  |
-| -------- | ---- | ------ | --------------------- |
-| OpenId   | Sí   | string | OpenId único del usuario       |
-| ChainIDs | Sí   | string | Múltiples IDs de cadena, separados por comas |
+| Nombre del Parámetro | Requerido | Tipo | Descripción |
+| :--- | :--- | :--- | :--- |
+| `OpenId` | Sí | string | OpenId único del usuario |
+| `ChainIDs` | Sí | string | Múltiples ID de Cadena, separados por comas |
 
-### Parámetros de Retorno
-| Nombre del Parámetro         | Tipo   | Descripción       |
-| -------------- | ------ | ---------- |
-| code           | int    | Código de estado global |
-| msg            | string | Descripción de estado   |
-| data.Addresses | array  | Lista de direcciones   |
-| sign           | string | Firma de la plataforma   |
+### Parámetros de Respuesta
+*(Incluye Información Global)*
+| Nombre del Parámetro | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `data.Addresses` | array | Lista de objetos de dirección |
 
-### Ejemplo
-Ejemplo de Solicitud:
+### Código de Ejemplo (cURL)
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/wallet/getWalletAddresses' \
 --header 'key: vratson2i5hjxgkd' \
@@ -142,68 +138,46 @@ curl --location 'https://sandbox-api.privatex.io/sdk/wallet/getWalletAddresses' 
   "ChainIDs":"56,2"
 }'
 ```
-Ejemplo de Retorno:
-```json
-{
-    "code": 1,
-    "msg": "ok",
-    "data": {
-        "Addresses": [
-            {
-                "chainID": 56,
-                "address": "..."
-            }
-        ]
-    },
-    "sign": "..."
-}
-```
 
-## Retiro de Usuario (user_withdraw_by_open_id)💸
+---
 
-### Concepto
-Operación de retiro de usuario, transferencia desde la cuenta del socio a la dirección especificada por el usuario.
+## 5. Retiro de Usuario (user_withdraw_by_open_id)
 
-* Función: Interface de operación de retiro de usuario. Los retiros deben transferirse desde la cuenta del socio en el pool de retiro de tokens correspondiente a la dirección de billetera de retiro especificada por el usuario. Los socios pueden configurar una dirección de callback segura para verificar la legitimidad del retiro. Si se verifica como válido, el retiro se puede completar directamente desde la billetera del pool de fondos del comerciante.
+### Descripción de la API
+Inicia una operación de retiro, transfiriendo fondos desde el fondo común del socio a la dirección especificada por el usuario.
 
-* La interface de transacción de retiro verifica si la billetera caliente de retiro predeterminada tiene suficientes activos de retiro y tarifas de manejo.
+> **⚠️ Advertencia:**
+> * Una vez que se inicia una transacción en la red blockchain, **no se puede revertir ni reembolsar**. Asegúrese de realizar los controles de riesgo adecuados antes de llamar a esta API.
+> * Debe asegurarse de que el fondo de retiro tenga un saldo suficiente del token y tarifas de Gas (como ETH/TRX).
 
-* Por defecto, la interface de retiro usa un código de verificación de seguridad como el requisito de parámetro único para transacciones de retiro. Generalmente se recomienda usar el número de orden de retiro único de la plataforma de negocios como código de seguridad. Enviar un código de verificación de seguridad duplicado resultará en un error.
-
-* Todas las solicitudes de transacción de retiro se compararán con las reglas de revisión de control de riesgos configuradas en la plataforma del canal. Si la solicitud de parámetro es válida, se aceptará la solicitud de transacción. Las transacciones de retiro que cumplan con las reglas de revisión automática se enviarán inmediatamente a la transacción de red y se devolverá la información hash de la transacción enviada (campo de retorno data). Las solicitudes de transacción de retiro que requieran revisión secundaria en el canal devolverán (code=2). No es necesario volver a enviar la solicitud de retiro. El administrador debe completar la revisión secundaria en la plataforma del canal. Después de completar la revisión secundaria, el orden de transacción callback notificará el cambio de estado de la transacción de retiro.
-
-* Prerrequisito: El pool de fondos de la moneda correspondiente debe tener una cantidad suficiente de fondos para retirar (especialmente para retiros de tokens de red ETH, que requieren un saldo de tarifa de transacción ETH en la billetera del pool de fondos).
-
-* ⚠️ Nota: **Para retiros de blockchain, asegúrese de que el proceso de pre-aprobación esté completo antes de llamar a la interface. Una vez iniciada una transacción de blockchain, no se puede revocar ni devolver.**
+### Lógica de Negocio
+1. Por lo general, se utiliza un número de pedido único de la plataforma comercial como `SafeCheckCode` para evitar retiros duplicados.
+2. La transacción se compara con las reglas de control de riesgos de la plataforma:
+   * **Aprobación automática:** Entra directamente a la cadena (on-chain), y `data` devolverá el hash de la transacción.
+   * **Revisión Secundaria (`code=2`):** Requiere revisión manual por parte de un administrador en la plataforma del canal. Una vez revisado, el estado se notificará de forma asíncrona a través del Webhook.
 
 ### Solicitud HTTP
-- Nombre de la Interface: user_withdraw_by_open_id
-- URL: https://sandbox-api.privatex.io/sdk/partner/UserWithdrawByOpenID
-- Método: POST
+* **URL:** `https://sandbox-api.privatex.io/sdk/partner/UserWithdrawByOpenID`
+* **Método:** `POST`
 
 ### Parámetros de Solicitud
-| Nombre del Parámetro        | Requerido | Tipo   | Descripción            |
-| ------------- | ---- | ------ | --------------- |
-| OpenId        | Sí   | string | OpenId único del usuario |
-| TokenId       | Sí   | string | ID del token         |
-| Amount        | Sí   | float  | Cantidad de retiro        |
-| AddressTo     | Sí   | string | Dirección objetivo        |
-| CallBackUrl   | No   | string | URL de callback        |
-| SafeCheckCode | No   | string | Código de verificación de seguridad      |
+| Nombre del Parámetro | Requerido | Tipo | Descripción |
+| :--- | :--- | :--- | :--- |
+| `OpenId` | Sí | string | OpenId único del usuario |
+| `TokenId` | Sí | string | ID del Token (Ver Apéndice)|
+| `Amount` | Sí | float | Monto de retiro |
+| `AddressTo` | Sí | string | Dirección de retiro de destino |
+| `CallBackUrl` | No | string | URL de devolución de llamada de cambio de estado |
+| `SafeCheckCode` | No | string | Código de verificación de seguridad (ID de Pedido Comercial) |
 
-### Parámetros de Retorno
+### Descripción del Código de Estado de Respuesta
+| `code` | Descripción |
+| :--- | :--- |
+| `1` | Transacción exitosa y enviada on-chain, `data` devuelve el hash. |
+| `2` | Transacción enviada, pero desencadenó el control de riesgos de la plataforma, requiriendo revisión secundaria. |
+| `0` o `-1` | Error de parámetro, saldo insuficiente o transacción fallida. Verifique `msg` para más detalles. |
 
-| Nombre del Parámetro | Tipo | Descripción |
-| :-------- | :----- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| code | int | Código de estado</br>0 Error de parámetro, número de orden duplicado, formato de dirección de retiro incorrecto o tarifas de billetera de retiro insuficientes. Información detallada en msg.</br>1 La transacción de retiro se envió con éxito y se ha enviado a la red blockchain. El hash único de la transacción enviada está en data.</br>2 La transacción de retiro se envió con éxito y requiere revisión secundaria del canal antes de completarse. Después de la revisión, la información de transacción se actualizará a través de un callback.</br>-1 La transacción de retiro falló. Puede volver a enviar la solicitud de retiro. |
-| msg | string | Descripción de estado |
-| data | string | Hash de transacción. Si el retiro inteligente está habilitado, este campo se devolverá como una cadena vacía. |
-| sign | string | Firma de la plataforma |
-| timestamp | string | Marca de tiempo actual en milisegundos convertida a cadena |
-
-
-### Ejemplo
-Ejemplo de Solicitud:
+### Código de Ejemplo (cURL)
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/partner/UserWithdrawByOpenID' \
 --header 'key: vratson2i5hjxgkd' \
@@ -221,71 +195,200 @@ curl --location 'https://sandbox-api.privatex.io/sdk/partner/UserWithdrawByOpenI
 }'
 ```
 
-Ejemplo de Retorno
+---
+
+## 6. Revisión Secundaria de Orden de Retiro (Webhook)
+
+### Descripción de la Devolución de Llamada
+Cuando un administrador configura una "URL de devolución de llamada de control de riesgos" en el backend comercial, la plataforma iniciará activamente una solicitud HTTP a esta URL al procesar una transacción de retiro para preguntar al extremo comercial del comerciante si debe liberar el retiro.
+**La plataforma solo liberará los fondos si la API del comerciante devuelve `code=0`.**
+
+> **⚠️ Nota:** La plataforma asignará una **Clave Pública RSA de Control de Riesgos (`PlatformRiskPubKey`)** independiente al comerciante. El comerciante debe utilizar esta clave pública para verificar la autenticidad de la firma de esta devolución de llamada.
+
+### Solicitud HTTP Iniciada por la Plataforma
+* **Método:** `POST`
+* **URL:** URL de Webhook configurada por el comerciante `/withdrawal/order/check`
+
+### Parámetros de Devolución de Llamada
+| Nombre del Parámetro | Requerido | Tipo | Descripción |
+| :--- | :--- | :--- | :--- |
+| `safeCode` | No | string | ID de pedido de retiro enviado por el comerciante (`SafeCheckCode`) |
+| `openId` | Sí | string | ID del usuario que retira |
+| `tokenId` | Sí | string | ID del Token |
+| `toAddress` | Sí | string | Dirección de destino del retiro |
+| `amount` | Sí | string | Monto del Retiro |
+| `timestamp` | Sí | int | Marca de tiempo en milisegundos |
+| `sign` | Sí | string | Firma generada por la plataforma utilizando su clave privada de control de riesgos |
+
+### Respuesta Esperada del Comerciante
+Después del procesamiento, la API del comerciante debe devolver el siguiente JSON:
+
+| Nombre del Parámetro | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `code` | int | Resultado de la verificación. `0` significa aceptar la liberación; otros números significan rechazar. |
+| `timestamp` | int | Marca de tiempo actual en segundos |
+| `message` | string | Descripción personalizada |
+| `sign` | string | El comerciante firma los datos de respuesta utilizando su propia clave privada RSA |
+
+---
+
+## 7. Notificación de Devolución de Llamada de Depósito y Retiro (Webhook)
+
+### Descripción de la Devolución de Llamada
+La plataforma envía notificaciones asíncronas sobre el estado de las transacciones de tokens (éxito/fracaso de retiro o abono de depósito de usuario) al extremo comercial.
+
+1. **Mecanismo de Reintento:** El extremo comercial debe responder con el código de retorno `0` para que se considere recibido correctamente. De lo contrario, la plataforma reintentará el envío continuamente según la estrategia (inicialmente 50 veces cada 2 segundos, luego una vez cada 10 minutos).
+2. **Anulación de Estado:** Una transacción puede desencadenar múltiples notificaciones. Confíe en el estado más reciente.
+3. **Manejo de Errores:** Si la devolución de llamada de retiro es `status = -1`, después de que el administrador reenvíe la transacción en el backend, el sistema enviará nuevamente una nueva notificación de estado.
+
+### Solicitud HTTP Iniciada por la Plataforma
+* **Método:** `POST`
+* **URL:** La URL de devolución de llamada proporcionada por el comerciante al proveedor de servicios.
+
+### Parámetros de Devolución de Llamada
+| Nombre del Parámetro | Requerido | Tipo | Descripción |
+| :--- | :--- | :--- | :--- |
+| `type` | Sí | int | Tipo de Negocio: `1` para depósito; `2` para retiro. |
+| `status` | Sí | int | Estado de la Transacción:<br/> `1`: Exitoso on-chain, se puede consultar vía hash.<br/> `-1`: Fallido on-chain, procesable en el backend.<br/> `2`: Control de riesgos activado, requiere revisión manual en el backend de administración.<br/> `-2`: Solicitud de retiro rechazada por la API de control de riesgos del comerciante. |
+| `openid` | Sí | string | ID único del Usuario del Canal |
+| `totalvalue` | Sí | string | Valor USDT equivalente calculado en función del precio de mercado en el momento de la transacción |
+| `hash` | Sí | string | Hash de la Transacción On-chain |
+| `confirm` | Sí | int | Recuento de Confirmaciones On-chain |
+| `from` | Sí | string | Dirección del Iniciador de la Transacción |
+| `to` | Sí | string | Dirección de Recepción de la Transacción |
+| `amount` | Sí | string | Monto de la Transacción |
+| `chainid` | Sí | string | ID de Cadena |
+| `tokenid` | Sí | string | ID del Token |
+| `tokenaddress` | Sí | string | Dirección del Contrato Inteligente |
+| `safecode` | No | string | Código de Verificación de Seguridad del Pedido de Retiro (OrderID) |
+| `createdtime` | Sí | string | Tiempo de Creación de la Transacción |
+| `timestamp` | Sí | string | Marca de tiempo de envío (Push) |
+
+### Respuesta Esperada del Comerciante
+Si se recibe correctamente, devuelva un cuerpo de respuesta JSON que contenga `{"code": 0}`.
+
+---
+
+## 8. Crear orden de caja (new_order)
+
+### Descripción de la API
+Esta interfaz es utilizada por los comerciantes para iniciar solicitudes de pago o recarga. El sistema devolverá una dirección de pago (URL de caja) y el usuario puede visitar esta dirección para completar el proceso de pago posterior.
+
+### Solicitud HTTP
+* **URL:** `https://vapi.dogpay.ai/sdk/api/v2/exchange/cashier/newOrder`
+* **Método:** `POST`
+
+### Parámetros de solicitud
+| Nombre del parámetro | Requerido | Tipo | Descripción |
+| :--- | :--- | :--- | :--- |
+| `outOrderNo` | Sí | string | ID de pedido único en el lado del comerciante (utilizado para evitar envíos duplicados y para conciliación) |
+| `tokenId` | Sí | integer | ID de token |
+| `quantity` | Sí | decimal | Monto/cantidad del pedido |
+| `notifyUrl` | No | string | Dirección de notificación de callback asíncrono después de un pago exitoso |
+
+### Parámetros de respuesta
+*(Incluye información global)*
+| Nombre del parámetro | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `data.orderNo` | string | ID de pedido único generado por la plataforma |
+| `data.outOrderNo` | string | ID de pedido original pasado por el comerciante |
+| `data.cashierUrl` | string | **Campo central**: Dirección de la página de caja. Los comerciantes deben guiar a los usuarios a este enlace para el pago. |
+
+### Ejemplo de código (cURL)
+```bash
+curl --location 'https://vapi.dogpay.ai/sdk/api/v2/exchange/cashier/newOrder' \
+--header 'key: your_api_key' \
+--header 'sign: your_md5_sign' \
+--header 'clientSign: your_rsa_sign' \
+--header 'Content-Type: application/json' \
+--header 'timestamp: 1770606706659' \
+--data '{  
+  "outOrderNo": "1234623",   
+  "tokenId": 6,   
+  "quantity": 0.01,   
+  "notifyUrl": "https://your-domain.com/callback"   
+}'
+```
+
+---
+
+## 9. Callback de éxito de pago de orden de caja (Webhook)
+
+### Descripción del callback
+Después de que el usuario completa el pago en la página de caja, DogPay enviará una notificación de callback asíncrona a la `notifyUrl` proporcionada por el comerciante.
+
+### Solicitud HTTP iniciada por la plataforma
+* **Método:** `POST`
+* **URL:** `notifyUrl` proporcionada por el comerciante
+
+### Parámetros del callback
+| Nombre del parámetro | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `orderId` | string | ID de pedido del sistema de la plataforma |
+| `outOrderId` | string | ID de pedido original del comerciante |
+| `orderStatus` | string | **Estado del pedido**: 2 generalmente representa pago exitoso |
+| `tokenId` | string | ID de token |
+| `quantityPaid` | string | **Cantidad real pagada por el usuario** |
+| `sign` | string | **Firma de datos** (utilizada para la verificación del comerciante para evitar callbacks falsificados) |
+
+### Respuesta esperada del comerciante
+Si se recibe correctamente, devuelva el siguiente JSON:
 ```json
 {
-    "sign": "D+VTPNiwGLzh9eIvkrscwS4UlGKzdnrBgB63RDG4HeobZT6FXqUwYCPgKojynKaxwm5PkmW0xhIASZ4asSCvnYfi0NSFehchZAtUnQIispxKcjsiudWsUznbkEIQ2h2TA/mbUZ1X9+wyh7QhNo6+RkxtgRyRpVb7ARG8pL14cdTAs OTtMLO0W1GO0M83VAv2ybBZNObncX9qy6tdwLQV/KYuNJYyMN0dL0nLKYHnj9Q4d3lEDM45AVJ0153/YIiIgcF BnOWhsQ9rVARcFeXeWd9KJ5OZpmxlxnhcJGcEUY2UDC4zKLZxtUet7CPAyehAMQ5plkpvRrR3Z6lA5zl6GQ==",
-    "timestamp": "1725439986754",
-    "data": "94f4c29eba73d53dcd3aa1b8cf90a98108d0acf82f38b97a4032dcdf7ff172e7",
-    "msg": "ok",
-    "code": 1
+  "code": "1",
+  "message": "success"
 }
 ```
 
-## Revisión Secundaria de Orden de Retiro 💳
+---
 
-* Función: Interface de revisión secundaria de control de riesgos de orden de retiro del comerciante
-* ⚠️ Nota: **La plataforma asigna a los comerciantes una clave pública RSA de control de riesgos separada (diferente de la clave pública de notificación de callback de depósito/retiro)**
-* Tiempo de Activación: Después de que el administrador configure los parámetros de URL de callback de control de riesgos en el lado del comerciante (configuraciones del sistema), el canal agregará una revisión secundaria de callback de control de riesgos adicional para cada solicitud de transacción de retiro. Solo cuando la URL de control de riesgos del lado del comerciante devuelva un código de verificación de paso correcto, la transacción será válida enviada.
-* Requisitos Técnicos: Se requiere implementación técnica del lado del comerciante y configuración de la interface de callback de revisión secundaria.
+## 10. Consultar Saldo de Billetera (wallet_balance)
 
-#### Solicitud HTTP
+### Descripción de la API
+Consulta el saldo de tokens o monedas para una dirección de billetera especificada en una red blockchain determinada.
 
-La plataforma envía una solicitud de revisión de retiro al comerciante
-
-> POST: `/withdrawal/order/check`
-
-#### Parámetros de Solicitud
-
-| Nombre del Parámetro | Requerido | Tipo | Descripción |
-| :-------- | :--- | :----- | :------------------------------------------------------------------------- |
-| safeCode | No | string | ID de transacción único enviado por el comerciante, generalmente correspondiente al ID de orden de retiro del comerciante (SafeCheckCode para transacciones de retiro) |
-| openId | Sí | string | ID de usuario del comerciante que envía la transacción de retiro |
-| tokenId | Sí | string | ID de moneda, basado en el ID de moneda proporcionado por la plataforma |
-| toAddress | Sí | string | Dirección de retiro |
-| amount | Sí | string | Cantidad de retiro |
-| timestamp | Sí | int | Marca de tiempo actual |
-| sign | Sí | string | Firma: Solo se firman los parámetros en el campo data; la corrección de la firma debe verificarse usando la clave pública RSA de control de riesgos de la plataforma.
-
-#### Descripción de Parámetros de Retorno
-
-| Nombre del Parámetro | Tipo | Descripción |
-| :-------- | :----- | :----------------------------------------------------- |
-| code | int | Resultado de verificación. 0 indica paso; otros códigos son inválidos.
-| timestamp | int | Marca de tiempo actual, en segundos.
-| message | string | Mensaje de retorno.
-| sign | string | Firma: Firma de clave privada RSA del comerciante para el campo data en el parámetro de respuesta.
-
-## Notificaciones de Callback de Depósito y Retiro
-
-1. Las transacciones de depósito y retiro activarán múltiples notificaciones de callback. Se usará la información de transacción y estado de la última notificación de callback.
-2. Se requiere que el lado del negocio devuelva un mensaje de callback válido. El formato se describe en la descripción de parámetros de retorno. Un código de retorno de 0 indica que el mensaje de callback ha sido procesado y no se requieren más notificaciones. De lo contrario, el callback continuará notificando (inicialmente cada 2 segundos por 50 veces, y luego cada 10 minutos) hasta que se devuelva un mensaje de confirmación con código 0.
-
-Contacte al proveedor de servicios para configurar la URL de callback.
-
-> POST
-
-* Función: Define el formato de mensaje de callback que la plataforma usa para notificar al lado de la aplicación sobre información de transacción de tokens (retiro o depósito de usuario). Este mensaje es adecuado para notificaciones de eventos del lado de la aplicación sobre estado de transacción de tokens (retiro o depósito). Las aplicaciones pueden optar por soportar la interface de notificación de callback basada en su funcionalidad de aplicación.
+### Solicitud HTTP
+* **URL:** `https://sandbox-api.privatex.io/sdk/wallet/balance`
+* **Método:** `POST`
 
 ### Parámetros de Solicitud
+| Nombre del Parámetro | Requerido | Tipo | Descripción |
+| :--- | :--- | :--- | :--- |
+| `address` | Sí | string | Dirección de la billetera |
+| `contractAddress` | Sí | string | Dirección del contrato o símbolo del token (p. ej., `"XRP"`, `"USDT"`) |
+| `chainId` | Sí | integer | ID de la cadena (p. ej., `5` para XRP, `1` para Ethereum, `56` para BNB Chain) |
 
-| Nombre del Parámetro | Requerido | Tipo | Descripción                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| :----------- | :--- | :----- |:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| openid | sí | string | ID único de usuario del canal                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| totalvalue | sí | string | Valor USDT correspondiente a la transacción de depósito o retiro (calculado basado en el precio de mercado en el momento de la transacción)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| status | sí | int | Estado de transacción:</br>1 La transacción está completa y se ha enviado con éxito a la red blockchain. Los detalles de la transacción se pueden consultar en cadena usando el hash.</br>-1 La transacción se ha enviado a la red blockchain, pero la transacción en cadena falló. Puede volver a revisarla en Gestión de Comerciantes --> Gestión de Transacciones --> [Enviar Código de Seguridad de Orden]. La plataforma de negocios no necesita procesar el cambio de estado y puede simplemente esperar a que el canal callback el nuevo estado de notificación.</br>-2 La solicitud de transacción de retiro fue rechazada por el backend del comerciante. La solicitud de retiro ha expirado. Se recomienda que la plataforma de negocios devuelva la solicitud de retiro del usuario después de recibir la notificación.</br>2 La transacción de retiro se ha enviado a la gestión del comerciante. Porque ha activado los requisitos de control de riesgos de seguridad de moneda configurados, el administrador necesita iniciar sesión en Gestión de Comerciantes --> Gestión de Transacciones --> Revisión de Retiro para completar el procesamiento de la solicitud de retiro.</br>3 Durante el procesamiento de blockchain de transacción de retiro, la plataforma de negocios no necesita actualizar el cambio de estado y puede simplemente esperar a que el canal reciba una nueva notificación de estado. </br>⛑️**Recordatorio Especial: Para callbacks de transacción de retiro recibidos por la plataforma de negocios, si status = -1, se ignorará el callback. Después de que el administrador inicie sesión en el backend de gestión y vuelva a enviar la transacción, se empujará una nueva notificación de estado a la plataforma simultáneamente.** || type | sí | int | 1 para transacciones de depósito; 2 para transacciones de retiro |
-| hash | sí | string | Valor hash de transacción                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| confirm | sí | int | Número de confirmaciones en cadena para la transacción                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| createdtime | sí | string | Tiempo de creación                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| from | sí | string | Dirección del iniciador de la transacción                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| to | sí | string | Dirección receptora de la transacción                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+### Parámetros de Respuesta
+*(Incluye Información Global)*
+| Nombre del Parámetro | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `code` | integer | Código de estado global (`1` para éxito) |
+| `msg` | string | Descripción del estado |
+| `data` | string | Cantidad de saldo de token/moneda (en unidades mínimas) |
+| `timestamp` | string | Marca de tiempo de respuesta (milisegundos) |
+| `sign` | string | Firma de datos de la plataforma |
+
+### Código de Ejemplo (cURL)
+```bash
+curl --location --request POST 'https://sandbox-api.privatex.io/sdk/wallet/balance' \
+--header 'key: your_api_key' \
+--header 'sign: your_md5_sign' \
+--header 'Content-Type: application/json' \
+--header 'timestamp: 1725076567682' \
+--data-raw '{
+  "address":"rXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+  "contractAddress":"XRP",
+  "chainId":5
+}'
+```
+
+### Ejemplo de Respuesta
+```json
+{
+  "sign" : "",
+  "timestamp" : "1725432397796",
+  "data" : "1979984",
+  "msg" : "ok",
+  "code" : 1
+}
+```

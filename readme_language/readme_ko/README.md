@@ -4,23 +4,24 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Telegram](https://img.shields.io/badge/chat-Telegram-blue?logo=telegram)](https://t.me/ZeroSerivce)
 
-## 🌟 CryptoPay nodejs SDK에 오신 것을 환영합니다
+## CryptoPay nodejs SDK에 오신 것을 환영합니다
 
-CryptoPay nodejs SDK는 nodejs으로 구현된 전문 암호화폐 서비스 SDK로, 사용자 등록, 지갑 생성, 입금 콜백 알림, 출금 등의 기능을 제공합니다.
+CryptoPay nodejs SDK는 사용자 등록, 지갑 생성, 입금 콜백 알림 및 출금과 같은 기능을 제공하는 Node.js로 구현된 전문 암호화폐 서비스 SDK입니다.
+널리 사용되어 왔으며 안전하고 안정적이며 쉽게 확장할 수 있음이 입증되었습니다.
 
-장기간 사용을 통해 안전하고 안정적이며 확장하기 쉬운 것으로 입증되었습니다.
-
-다운로드:
+## 설치
 
 ```bash
 git clone https://github.com/zerospace-ai/pay-sdk-nodejs.git
 ```
 
-주의: nodejs 24+ 이상이 필요합니다 🛠️.
+> **참고:** 컴파일하려면 nodejs 24+가 필요합니다.
 
+## 빠른 시작
 
-## 🚀 빠른 시작
-### 1. ⚙️ config.yaml
+### 1. 구성 준비
+
+SDK를 사용하기 전에 가맹점의 인증 정보와 퍼블릭/프라이빗 키가 포함된 `config.yaml` 구성 파일을 준비해야 합니다.
 
 ```yaml
 ApiKey: "your_api_key"
@@ -30,104 +31,51 @@ PlatformRiskPubKey: "platform_risk_public_key"
 RsaPrivateKey: "your_rsa_private_key"
 ```
 
-필드 설명:
+> **💡 팁:** 가맹점 자체 RSA 키 쌍(`RsaPrivateKey`)을 생성하는 방법과 자세한 인증 및 보안 메커니즘에 대한 자세한 내용은 [인증 및 보안(authentication.md)](./authentication.md)을 참조하십시오.
 
-• 🔑 ApiKey / ApiSecret:
+### 2. SDK 초기화 및 요청 전송
 
-상인 계정을 등록할 때 플랫폼에서 할당되며, API 요청 인증에 사용됩니다 ✅.
+다음은 SDK 인스턴스를 초기화하고 "새 사용자 생성" API를 호출하는 방법을 보여주는 전체 예제입니다.
 
-• 🛡️ PlatformPubKey / PlatformRiskPubKey:
+```javascript
+const fs = require('fs');
+const yaml = require('js-yaml');
+const { CryptoPaySDK } = require('pay-sdk-nodejs');
 
-플랫폼에서 제공하는 공개 키로, 플랫폼에서 반환된 데이터 또는 콜백 서명을 확인하여 정보 출처의 신뢰성을 보장합니다. PlatformRiskPubKey는 주로 위험 제어 관련 이벤트 확인에 사용됩니다 ⚠️.
+(async () => {
+  // 1. 加载配置 / Load configuration
+  const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
+  
+  // 2. 创建 SDK 实例 / Create SDK instance
+  const sdk = new CryptoPaySDK({
+    apiKey: conf.ApiKey,
+    apiSecret: conf.ApiSecret,
+    platformPubKey: conf.PlatformPubKey,
+    platformRiskPubKey: conf.PlatformRiskPubKey,
+    rsaPrivateKey: conf.RsaPrivateKey,
+  });
 
-• 🗝️ RsaPrivateKey:
-
-상인이 생성한 RSA 개인 키로, 요청을 서명하여 요청 내용이 변조되지 않도록 보장합니다. 중요 참고: 개인 키는 기밀로 유지해야 하며, 공개하지 마십시오 🔒, 유출하지 마십시오 🚫.
-
-### 2. RSA 키 쌍 생성 🔐
-
-RSA 키 쌍을 사용하여 요청을 서명하면 데이터 보안을 보장합니다. 다음은 다른 운영 체제에서 키 쌍을 생성하고 키 문자열을 추출하는 방법을 설명합니다.
-
-#### 2.1 OpenSSL을 사용하여 키 쌍 생성
-
-```bash
-# 2048비트 개인 키 생성
-openssl genrsa -out rsa_private_key.pem 2048
-
-# 개인 키에서 공개 키 생성
-openssl rsa -in rsa_private_key.pem -out rsa_public_key.pem -pubout
+  // 3. 调用 API：构建注册新用户请求 / Call API: Build the create new user request
+  const openId = "PT00001"; // 用户的唯一标识符 / User's unique identifier
+  try {
+    const { data } = await sdk.createUser(openId);
+    console.log("Request successful", data);
+  } catch (err) {
+    console.error("Request failed", err.message);
+  }
+})();
 ```
 
-> 💡 팁: 생성된 공개 키는 시작과 끝 -----BEGIN PUBLIC KEY----- / -----END PUBLIC KEY-----를 제거하고, 줄 바꿈을 제거하여 단일 줄 문자열로 변환한 후 플랫폼에 제출해야 합니다.
-> 
-> 키 문자열을 추출하고 공개 키를 플랫폼에 제출합니다 📤.
->
->Mac과 Windows에서 RSA 키 쌍을 생성하는 명령어는 Linux와 동일합니다.
+## 핵심 개념 및 탐색
 
-#### 2.2 키 문자열 추출 🔑
+이 SDK를 더 잘 사용하려면 다음 순서로 나머지 문서를 읽는 것이 좋습니다.
 
-Mac/Linux 또는 Git Bash/WSL/Cygwin에서:
+1. **[인증 및 보안(authentication.md)](./authentication.md)**: RSA 키 쌍을 생성하는 방법과 SDK와 플랫폼 간의 서명 검증 메커니즘에 대해 알아봅니다.
+2. **[API 참조(api-reference.md)](./api-reference.md)**: 지원되는 모든 API 엔드포인트(예: 지갑 생성, 출금) 및 Webhook 형식에 대한 자세한 지침이 포함되어 있습니다.
+3. **[예제 및 도구(examples.md)](./examples.md)**: 보다 복잡한 시나리오 기반 코드 예제와 SDK 내장 CLI 도구 사용 지침을 확인합니다.
+4. **[부록(appendix.md)](./appendix.md)**: 지원되는 ChainID, 토큰 유형 및 컨트랙트 주소와 같은 정적 사전 정보입니다.
 
-```bash
-# 개인 키 문자열 추출
-grep -v '^-----' rsa_private_key.pem | tr -d '\n'; echo
+## 연락처
 
-# 공개 키 문자열 추출
-grep -v '^-----' rsa_public_key.pem | tr -d '\n'; echo
-```
-
-Windows
-
-PowerShell에서 개인 및 공개 키 문자열 추출:
-
-```powershell
-# 개인 키
-Write-Output ((Get-Content rsa_private_key.pem | Where-Object {$_ -notmatch "^-----"}) -join "")
-
-# 공개 키
-Write-Output ((Get-Content rsa_public_key.pem | Where-Object {$_ -notmatch "^-----"}) -join "")
-```
-
-> ⚠️ 참고: 생성된 개인 키는 안전하게 보관해야 하며 유출되지 않아야 합니다.
-
-
-### 🛠️ 3. SDK 인스턴스 생성
-
-```js
-
-    const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
-    const sdk = new CryptoPaySDK({
-      apiKey: conf.ApiKey,
-      apiSecret: conf.ApiSecret,
-      platformPubKey: conf.PlatformPubKey,
-      platformRiskPubKey: conf.PlatformRiskPubKey,
-      rsaPrivateKey: conf.RsaPrivateKey,
-    });
-
-```
-
-## 🔑 주요 개념
-
-- 🆔 **OpenId**: 사용자의 고유 식별자, 예: "HASH1756194148".
-- 🔐 **RSA 키**: 요청을 서명하고 확인하여 데이터 보안을 보장합니다.
-- ✍️ **API 서명**: MD5 및 RSA 알고리즘을 사용하여 요청을 서명하여 변조되지 않도록 합니다.
-
-자세한 API 설명은 [🧩 api-reference.md](./api-reference.md) 및 [🧩 examples.md](./examples.md)를 참조하십시오.
-
-인증 및 보안에 대해서는 [🧩 authentication.md](./authentication.md)를 참조하십시오.
-
-## 📎 부록
-
-더 자세한 참조는 [부록](./appendix.md) 문서를 확인하십시오. 다음 내용을 포함합니다:
-
-- [🧩 ChainID 목록](./appendix.md#-chainid-목록)
-- [🏷️ 토큰 유형](./appendix.md#-토큰-유형)
-- [🌐 공개 정보](./appendix.md#-공개-정보)
-- [🔰 토큰 기본 정보](./appendix.md#-토큰-기본-정보)
-
-> 💡 **팁**: 부록은 지원되는 체인 정보, 토큰 유형 및 공개 토큰 데이터를 제공하여 개발자가 SDK를 더 쉽게 통합하고 사용할 수 있도록 합니다.
-
-## 📞 연락처
-
-질문이 있으시면 서비스 제공자에게 문의하십시오.  
-💬 Telegram: [@ZeroSerivce](https://t.me/ZeroSerivce)
+질문이 있으시면 서비스 제공업체에 문의하십시오.  
+Telegram: [@ZeroSerivce](https://t.me/ZeroSerivce)

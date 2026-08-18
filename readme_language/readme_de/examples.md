@@ -1,131 +1,100 @@
-# Beispiele 📝
+# Beispiele und Tools
 
-Dieses Dokument bietet Nutzungsbeispiele für das CryptoPay nodejs SDK, einschließlich Demo-Ausführung, Schlüsselerzeugung und Callback-Handhabung.
+Dieses Dokument ist in zwei Teile gegliedert:
+1. **Szenariobasierte Codebeispiele:** Demonstriert, wie API-Aufrufe und Verifizierungen im praktischen Code gehandhabt werden.
+2. **CLI-Tools-Handbuch:** Erklärt, wie die mit dem SDK kompilierten ausführbaren Dateien für schnelle Tests verwendet werden.
 
-## 1 SDK-Instanzobjekt 🛠️
+---
 
-### 1.1 Erforderliche Konfiguration ⚙️
+## 1. Szenariobasierte Codebeispiele
 
-1. Registrieren Sie Ihren Geschäftsnamen und erhalten Sie den `ApiKey` und `ApiSecret`;
+### 1.1 Vollständiger API-Aufruf und Antwortverifizierung
 
-2. Generieren Sie Ihr eigenes `RSA`-Schlüsselpaar;
+Der folgende Code demonstriert, wie das SDK verwendet wird, um eine "Benutzer erstellen"-Anfrage (Create User) zu erstellen, die HTTP-Anfrage zu senden und die Sicherheit der Signatur der von der Plattform zurückgegebenen Daten zu überprüfen.
 
-3. Bereiten Sie den `RSA`-öffentlichen Schlüssel der Plattform vor;
+```javascript
+const fs = require('fs');
+const yaml = require('js-yaml');
+const { CryptoPaySDK } = require('pay-sdk-nodejs');
 
-### 1.2 Erstellen eines Signaturobjekts 🔏
+(async () => {
+  // 1. 初始化 SDK / Initialize SDK
+  const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
+  const sdk = new CryptoPaySDK({
+    apiKey: conf.ApiKey,
+    apiSecret: conf.ApiSecret,
+    platformPubKey: conf.PlatformPubKey,
+    platformRiskPubKey: conf.PlatformRiskPubKey,
+    rsaPrivateKey: conf.RsaPrivateKey,
+  });
 
-1. Fügen Sie eine Konfigurationsdatei `config.yaml` hinzu.
+  // 2. 生成请求参数和签名 Header / Generate request
+  const openId = "HASH1756194148";
 
-```yaml
-# Konfigurieren Sie Geschäftsinformationen
-ApiKey: ""
-ApiSecret: ""
-# Plattform-öffentlicher Schlüssel
-PlatformPubKey: ""
-# Öffentlicher Schlüssel zum Blockieren der Plattform
-PlatformRiskPubKey: ""
-# Ihr eigener privater Schlüssel
-RsaPrivateKey: ""
-```
-
-2. Laden Sie die Konfigurationsdatei und erstellen Sie das API-Objekt.
+  // 3. 发送请求并自动验证响应签名 / Send request and verify response signature automatically
+  try {
+    const { data } = await sdk.createUser(openId);
     
-```js
-
-    const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
-    const sdk = new CryptoPaySDK({
-      apiKey: conf.ApiKey,
-      apiSecret: conf.ApiSecret,
-      platformPubKey: conf.PlatformPubKey,
-      platformRiskPubKey: conf.PlatformRiskPubKey,
-      rsaPrivateKey: conf.RsaPrivateKey,
-    });
-
-```
-
-### 1.3 Erstellen und Signieren der Anfragedaten. ✍️
-
-Nehmen wir die Benutzererstellung als Beispiel.
-
-```js
-
-  async signPack(reqObj) {
-    const mapData = {};
-    for (const [k, v] of Object.entries(reqObj)) {
-      mapData[k] = String(v ?? '');
-    }
-
-    const dataStr = composeParams(mapData);
-    const timestamp = String(Date.now());
-    const sign = this.generateMD5Sign(dataStr, timestamp);
-
-    const jStr = JSON.stringify(reqObj);
-    const reqMapObj = toStringMap(jStr);
-
-    const privateKey = loadPrivateKeyFromBase64(this.sdk.config.rsaPrivateKey);
-    const rawStr = composeParams(reqMapObj);
-    const clientSign = signData(privateKey, rawStr);
-
-    // In Go, body is []byte JSON; for axios we send JSON string
-    return { body: jStr, timestamp, sign, clientSign };
-  }
-```
-
-### 1.4 Ausfüllen und Initiieren der Anfrage 🚀
-
-```js
-
-  async post(path, bodyObj) {
-    const { body, timestamp, sign, clientSign } = await this.signer.signPack(bodyObj);
-    const headers = {
-      key: this.sdk.getApiKey(),
-      timestamp,
-      sign,
-      clientSign,
-    };
-    const resp = await this.http.post(path, body, { headers });
-    return { data: resp.data, headers: resp.headers };
-  }
-```
-
-### 1.5 Überprüfen und Parsen der Rückgabedaten ✅
-
-```js
-
-  if (data && data.code === 1) {
-      const rsa = new (require('../api/api_rsa').RSAApi)(sdk.sdk);
-      const mapObj = require('../rsa_utils/rsa_utils').toStringMap(JSON.stringify(data));
+    // 验证签名 / Verify signature
+    if (data && data.code === 1) {
+      const { RSAApi } = require('./api/api_rsa');
+      const rsa = new RSAApi(sdk.sdk);
+      const { toStringMap } = require('./rsa_utils/rsa_utils');
+      const mapObj = toStringMap(JSON.stringify(data));
       await rsa.verifyRSAsignature(mapObj, data.sign);
-      console.log('VerifyRSAsignature success');
-  } else {
-      console.log('Skip RSA verify since code != 1');
+      console.log("✅ 验证通过！/ Verified! OpenId:", data.data.OpenId);
+    }
+  } catch (err) {
+    console.error("请求失败 / Request failed:", err.message);
   }
+})();
 ```
 
-## 2. Befehle ausführen 📞
 
-### 2.1. Neuen Benutzer registrieren 🆕
+---
 
-Gehen Sie in das Verzeichnis **pay\_sdk\_nodejs/** des SDK und ändern Sie im **config.yaml**-File das Feld **UserOpenId**.
+## 2. Befehlszeilen- und Beispielausführungs-Leitfaden
 
-Führen Sie anschließend `node example/create_user.js` aus, um einen neuen Benutzer auf der Plattform zu registrieren.
+Das SDK bietet Beispielskripte zum schnellen Testen jedes API-Endpunkts.
 
-Wenn Sie versuchen, eine bereits registrierte **UserOpenId** erneut zu registrieren, wird ein Fehler zurückgegeben.
+### 2.1 Beispielskripte ausführen
 
-### 2.2. Wallet-Registrierung 💼
+Führen Sie die Skripte im Verzeichnis `example/` direkt mit Node.js aus:
+* **Windows / Mac / Linux:** `node example/create_user.js`
 
-Gehen Sie in das Verzeichnis **pay\_sdk\_nodejs/** und tragen Sie in der **config.yaml**-Datei die Felder **UserOpenId** und **ChainID** ein.
+### 2.2 Konfigurationsdatei vorbereiten
 
-Führen Sie anschließend `node example/create_wallet.js` aus, um die Wallet-Registrierung des Benutzers auf der Plattform abzuschließen.
+Stellen Sie vor dem Ausführen der Skripte sicher, dass sich die konfigurierte Datei `config.yaml` im Stammverzeichnis des Projekts befindet.
 
-### 2.3. Einzahlungsadresse abrufen 📍
+### 2.3 Endpunkt-Befehle testen
 
-Gehen Sie in das Verzeichnis **pay\_sdk\_nodejs/** und tragen Sie in der **config.yaml**-Datei die Felder **UserOpenId** und **ChainIDs** ein.
+#### Neuen Benutzer registrieren
+1. Ändern Sie das Feld `UserOpenId` in `config.yaml`.
+2. Führen Sie `node example/create_user.js` aus.
+3. Wenn die OpenId bereits registriert ist, gibt das Tool einen Fehler zurück.
 
-Führen Sie anschließend `node example/get_wallet_addresses.js` aus.
+#### Wallet-Registrierung
+1. Geben Sie `UserOpenId` und `ChainID` in `config.yaml` an.
+2. Führen Sie `node example/create_wallet.js` aus.
 
-### 2.4. Auszahlung 💸
+#### Einzahlungsadressen abrufen
+1. Geben Sie `UserOpenId` und die abgefragten `ChainIDs` (z. B. "1,56") in `config.yaml` an.
+2. Führen Sie `node example/get_wallet_addresses.js` aus.
 
-Gehen Sie in das Verzeichnis **pay\_sdk\_nodejs/** und tragen Sie in der **config.yaml**-Datei die Felder **UserOpenId**, **TokenId**, **Amount**, **AddressTo**, **SafeCheckCode** und **CallbackUrl** ein.
+#### Auszahlung beantragen
+1. Geben Sie Folgendes in `config.yaml` an:
+   * `UserOpenId`
+   * `TokenId`
+   * `Amount`
+   * `AddressTo`
+   * `SafeCheckCode` (Eindeutiger Anti-Duplikations-Code für Bestellungen)
+   * `CallbackUrl`
+2. Führen Sie `node example/user_withdraw_by_open_id.js` aus.
 
-Führen Sie anschließend `node example/user_withdraw_by_open_id.js` aus.
+#### Kassenbestellung erstellen
+1. Geben Sie `OutOrderNo`, `TokenId`, `Quantity` und `NotifyUrl` in `config.yaml` an.
+2. Führen Sie `node example/new_order.js` aus.
+
+#### Wallet-Guthaben abfragen
+1. Geben Sie `WalletAddress`, `ContractAddress` und `WalletBalanceChainId` in `config.yaml` an.
+2. Führen Sie `node example/wallet_balance.js` aus.

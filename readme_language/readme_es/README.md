@@ -1,25 +1,27 @@
 # CryptoPay nodejs SDK
 
 ![nodejs Version](https://img.shields.io/badge/nodejs-24+-blue.svg)
-[![Licencia: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Telegram](https://img.shields.io/badge/chat-Telegram-blue?logo=telegram)](https://t.me/ZeroSerivce)
 
-## 🌟 Bienvenido al CryptoPay nodejs SDK
+## Bienvenido a CryptoPay nodejs SDK
 
-CryptoPay nodejs SDK es un SDK profesional de servicios de criptomonedas implementado en nodejs, que proporciona registro de usuarios, generación de billeteras, notificaciones de callbacks de depósitos, retiros y otras funciones.
+CryptoPay nodejs SDK es un SDK de servicio de criptomonedas profesional implementado en Node.js, que proporciona funciones como registro de usuarios, generación de billeteras, notificaciones de devolución de llamadas de depósitos y retiros.
+Ha sido ampliamente utilizado y ha demostrado ser seguro, estable y fácilmente ampliable.
 
-Ha sido probado como seguro, estable y fácil de extender a través de un uso a largo plazo.
-
-Descargar:
+## Instalación
 
 ```bash
 git clone https://github.com/zerospace-ai/pay-sdk-nodejs.git
 ```
 
-Nota: Requiere nodejs 24+ 🛠️.
+> **Nota:** La compilación requiere nodejs 24+.
 
-## 🚀 Inicio Rápido
-### 1. ⚙️ config.yaml
+## Inicio Rápido
+
+### 1. Preparar la Configuración
+
+Antes de utilizar el SDK, debe preparar el archivo de configuración `config.yaml`, que contiene la información de autenticación del comerciante y las claves públicas/privadas:
 
 ```yaml
 ApiKey: "your_api_key"
@@ -29,104 +31,51 @@ PlatformRiskPubKey: "platform_risk_public_key"
 RsaPrivateKey: "your_rsa_private_key"
 ```
 
-Descripciones de campos:
+> **💡 Consejo:** Para obtener detalles sobre cómo generar el propio par de claves RSA del comerciante (`RsaPrivateKey`) y los mecanismos detallados de autenticación y seguridad, lea [Autenticación y Seguridad (authentication.md)](./authentication.md).
 
-• 🔑 ApiKey / ApiSecret:
+### 2. Inicializar el SDK y Enviar Solicitud
 
-Asignados por la plataforma al registrar una cuenta de comerciante, utilizados para la autenticación de solicitudes API ✅.
+Aquí hay un ejemplo completo que demuestra cómo inicializar la instancia del SDK y llamar a la API "Crear Nuevo Usuario":
 
-• 🛡️ PlatformPubKey / PlatformRiskPubKey:
+```javascript
+const fs = require('fs');
+const yaml = require('js-yaml');
+const { CryptoPaySDK } = require('pay-sdk-nodejs');
 
-Claves públicas proporcionadas por la plataforma, utilizadas para verificar datos o firmas de callbacks devueltos por la plataforma, asegurando fuentes de información confiables. PlatformRiskPubKey se usa principalmente para verificación de eventos relacionados con control de riesgos ⚠️.
+(async () => {
+  // 1. 加载配置 / Load configuration
+  const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
+  
+  // 2. 创建 SDK 实例 / Create SDK instance
+  const sdk = new CryptoPaySDK({
+    apiKey: conf.ApiKey,
+    apiSecret: conf.ApiSecret,
+    platformPubKey: conf.PlatformPubKey,
+    platformRiskPubKey: conf.PlatformRiskPubKey,
+    rsaPrivateKey: conf.RsaPrivateKey,
+  });
 
-• 🗝️ RsaPrivateKey:
-
-Clave privada RSA generada por el comerciante, utilizada para firmar solicitudes, asegurando que el contenido de la solicitud no sea alterado. Nota importante: La clave privada debe mantenerse confidencial 🔒, no la divulgue 🚫.
-
-### 2. Generar Par de Claves RSA 🔐
-
-Usar un par de claves RSA para firmar solicitudes asegura la seguridad de los datos. A continuación se describe cómo generar un par de claves y extraer cadenas de claves en diferentes sistemas operativos.
-
-#### 2.1 Generar Par de Claves Usando OpenSSL
-
-```bash
-# Generar clave privada de 2048 bits
-openssl genrsa -out rsa_private_key.pem 2048
-
-# Generar clave pública a partir de la clave privada
-openssl rsa -in rsa_private_key.pem -out rsa_public_key.pem -pubout
+  // 3. 调用 API：构建注册新用户请求 / Call API: Build the create new user request
+  const openId = "PT00001"; // 用户的唯一标识符 / User's unique identifier
+  try {
+    const { data } = await sdk.createUser(openId);
+    console.log("Request successful", data);
+  } catch (err) {
+    console.error("Request failed", err.message);
+  }
+})();
 ```
 
-> 💡 Consejo: La clave pública generada necesita eliminar el principio y el final -----BEGIN PUBLIC KEY----- / -----END PUBLIC KEY-----, eliminar saltos de línea, convertir a una cadena de una sola línea y enviar a la plataforma.
-> 
-> Extraer cadenas de claves y enviar la clave pública a la plataforma 📤.
->
->Los comandos para generar pares de claves RSA en Mac y Windows son los mismos que en Linux.
+## Conceptos Clave y Navegación
 
-#### 2.2 Extraer Cadenas de Claves 🔑
+Para utilizar mejor este SDK, le recomendamos que lea los documentos restantes en el siguiente orden:
 
-En Mac/Linux o Git Bash/WSL/Cygwin:
+1. **[Autenticación y Seguridad (authentication.md)](./authentication.md)**: Aprenda cómo generar pares de claves RSA y el mecanismo de verificación de firmas entre el SDK y la plataforma.
+2. **[Referencia de API (api-reference.md)](./api-reference.md)**: Contiene instrucciones detalladas para todos los puntos finales de API compatibles (por ejemplo, creación de billetera, retiro) y formatos de webhook.
+3. **[Ejemplos y Herramientas (examples.md)](./examples.md)**: Vea ejemplos de código basados en escenarios más complejos e instrucciones sobre el uso de las herramientas CLI integradas del SDK.
+4. **[Apéndice (appendix.md)](./appendix.md)**: Información de diccionario estático, como ChainIDs admitidos, tipos de tokens y direcciones de contratos.
 
-```bash
-# Extraer cadena de clave privada
-grep -v '^-----' rsa_private_key.pem | tr -d '\n'; echo
+## Contacto
 
-# Extraer cadena de clave pública
-grep -v '^-----' rsa_public_key.pem | tr -d '\n'; echo
-```
-
-Windows
-
-PowerShell extraer cadenas de clave privada y pública:
-
-```powershell
-# Clave privada
-Write-Output ((Get-Content rsa_private_key.pem | Where-Object {$_ -notmatch "^-----"}) -join "")
-
-# Clave pública
-Write-Output ((Get-Content rsa_public_key.pem | Where-Object {$_ -notmatch "^-----"}) -join "")
-```
-
-> ⚠️ Nota: La clave privada generada debe mantenerse segura y no filtrarse.
-
-
-### 🛠️ 3. Crear Instancia SDK
-
-```js
-
-    const conf = yaml.load(fs.readFileSync('config.yaml', 'utf8'));
-    const sdk = new CryptoPaySDK({
-      apiKey: conf.ApiKey,
-      apiSecret: conf.ApiSecret,
-      platformPubKey: conf.PlatformPubKey,
-      platformRiskPubKey: conf.PlatformRiskPubKey,
-      rsaPrivateKey: conf.RsaPrivateKey,
-    });
-
-```
-
-## 🔑 Conceptos Clave
-
-- 🆔 **OpenId**: Identificador único del usuario, por ejemplo "HASH1756194148".
-- 🔐 **Clave RSA**: Usada para firmar y verificar solicitudes para asegurar la seguridad de los datos.
-- ✍️ **Firma API**: Usa algoritmos MD5 y RSA para firmar solicitudes, asegurando que no sean alteradas.
-
-Para descripciones detalladas de API, consulte [🧩 api-reference.md](./api-reference.md) y [🧩 examples.md](./examples.md).
-
-Para Autenticación y Seguridad, consulte [🧩 authentication.md](./authentication.md)
-
-## 📎 Apéndice
-
-Para referencias más detalladas, consulte el documento [Apéndice](./appendix.md), que incluye el siguiente contenido:
-
-- [🧩 Lista de ChainID](./appendix.md#lista-de-chainid-)
-- [🏷️ Tipos de Token](./appendix.md#tipos-de-token-)
-- [🌐 Información Pública](./appendix.md#información-pública-)
-- [🔰 Información Básica de Token](./appendix.md#información-básica-de-token-)
-
-> 💡 **Consejo**: El apéndice proporciona información de cadenas soportadas, tipos de tokens y datos de tokens públicos, facilitando a los desarrolladores integrar y usar el SDK.
-
-## 📞 Contacto
-
-Si tiene alguna pregunta, contacte al proveedor de servicios.  
-💬 Telegram: [@ZeroSerivce](https://t.me/ZeroSerivce)
+Si tiene alguna pregunta, comuníquese con el proveedor de servicios:  
+Telegram: [@ZeroSerivce](https://t.me/ZeroSerivce)
