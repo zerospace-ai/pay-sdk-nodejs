@@ -35,8 +35,8 @@ function main() {
 
       const rsa = new RSAApi(apiObj.sdk);
       const mapObj = toStringMap(JSON.stringify(body));
-      await rsa.verifyRSAsignature(mapObj, reqObj.sign);
-      console.log('VerifyRSAsignature success');
+      await rsa.verifyRiskRSAsignature(mapObj, reqObj.sign);
+      console.log('VerifyRiskRSAsignature success');
 
       const timestamp = Math.floor(Date.now() / 1000).toString();
 

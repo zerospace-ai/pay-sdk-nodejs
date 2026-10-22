@@ -4,13 +4,15 @@ class SDKConfig {
         apiSecret,
         platformPubKey,
         platformRiskPubKey,
-        rsaPrivateKey
+        rsaPrivateKey,
+        timeout = 15000
     }) {
         this.apiKey = apiKey;
         this.apiSecret = apiSecret;
         this.platformPubKey = platformPubKey;
         this.platformRiskPubKey = platformRiskPubKey;
         this.rsaPrivateKey = rsaPrivateKey;
+        this.timeout = timeout;
     }
 }
 

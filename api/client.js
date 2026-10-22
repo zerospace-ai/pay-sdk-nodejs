@@ -6,7 +6,8 @@ class Client {
   constructor(sdk) {
     this.sdk = sdk;
     this.signer = new Signer(sdk);
-    this.http = axios.create({ baseURL: DevNetEndpoint, headers: { 'Content-Type': 'application/json' } });
+    const timeout = sdk && sdk.config && sdk.config.timeout ? sdk.config.timeout : 15000;
+    this.http = axios.create({ baseURL: DevNetEndpoint, timeout, headers: { 'Content-Type': 'application/json' } });
   }
 
   async post(path, bodyObj) {
