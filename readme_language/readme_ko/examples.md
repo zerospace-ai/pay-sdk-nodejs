@@ -92,7 +92,7 @@ Node.js를 사용하여 `example/` 디렉터리 내의 스크립트를 직접 �
 2. `node example/user_withdraw_by_open_id.js`를 실행합니다.
 
 #### 카셔 주문 생성
-1. `config.yaml`에서 `OutOrderNo`, `TokenId`, `Quantity`, `NotifyUrl`을 지정합니다.
+1. `config.yaml`에서 `OutOrderNo`, `OutUserId`(고정 주소 모드 필수), `TokenId`, `Quantity`, `NotifyUrl`, `OrderDetail`을 지정합니다.
 2. `node example/new_order.js`를 실행합니다.
 
 #### 지갑 잔액 조회

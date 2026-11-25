@@ -11,22 +11,30 @@ class Signer {
     return crypto.createHash('md5').update(raw, 'utf8').digest('hex');
   }
 
-  async signPack(reqObj) {
+  async signPack(reqObj, customTimestamp) {
+    const cleanObj = {};
     const mapData = {};
     for (const [k, v] of Object.entries(reqObj)) {
-      mapData[k] = String(v ?? '');
+      if (v === undefined || v === null) continue;
+      cleanObj[k] = v;
+      mapData[k] = String(v);
     }
 
     const dataStr = composeParams(mapData);
-    const timestamp = String(Date.now());
+    const timestamp = customTimestamp !== undefined && customTimestamp !== null
+      ? String(customTimestamp)
+      : String(Date.now());
     const sign = this.generateMD5Sign(dataStr, timestamp);
 
-    const jStr = JSON.stringify(reqObj);
+    const jStr = JSON.stringify(cleanObj);
     const reqMapObj = toStringMap(jStr);
 
-    const privateKey = loadPrivateKeyFromBase64(this.sdk.config.rsaPrivateKey);
-    const rawStr = composeParams(reqMapObj);
-    const clientSign = signData(privateKey, rawStr);
+    let clientSign = '';
+    if (this.sdk.config.rsaPrivateKey) {
+      const privateKey = loadPrivateKeyFromBase64(this.sdk.config.rsaPrivateKey);
+      const rawStr = composeParams(reqMapObj);
+      clientSign = signData(privateKey, rawStr);
+    }
 
     // In Go, body is []byte JSON; for axios we send JSON string
     return { body: jStr, timestamp, sign, clientSign };

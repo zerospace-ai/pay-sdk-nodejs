@@ -92,7 +92,7 @@ Antes de ejecutar los scripts, asegúrese de que el archivo configurado `config.
 2. Ejecute `node example/user_withdraw_by_open_id.js`.
 
 #### Crear orden de caja
-1. Especifique `OutOrderNo`, `TokenId`, `Quantity` y `NotifyUrl` en `config.yaml`.
+1. Especifique `OutOrderNo`, `OutUserId` (obligatorio en modo de dirección fija), `TokenId`, `Quantity`, `NotifyUrl` y `OrderDetail` en `config.yaml`.
 2. Ejecute `node example/new_order.js`.
 
 #### Consultar Saldo de Billetera

@@ -16,8 +16,10 @@ class Client {
       key: this.sdk.getApiKey(),
       timestamp,
       sign,
-      clientSign,
     };
+    if (clientSign) {
+      headers.clientSign = clientSign;
+    }
     const resp = await this.http.post(path, body, { headers });
     return { data: resp.data, headers: resp.headers };
   }

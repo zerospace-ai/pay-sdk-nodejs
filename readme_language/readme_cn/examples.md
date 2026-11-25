@@ -92,7 +92,7 @@ SDK 提供了快速测试各接口的示例脚本。
 2. 运行 `node example/user_withdraw_by_open_id.js`。
 
 #### 创建收银台订单
-1. 在 `config.yaml` 中指定 `OutOrderNo`, `TokenId`, `Quantity`, `NotifyUrl`。
+1. 在 `config.yaml` 中指定 `OutOrderNo`, `OutUserId`（固定地址模式必填）, `TokenId`, `Quantity`, `NotifyUrl`, `OrderDetail`。
 2. 运行 `node example/new_order.js`。
 
 #### 查询钱包余额

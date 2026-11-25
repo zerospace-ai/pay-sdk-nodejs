@@ -92,7 +92,7 @@ SDK предоставляет примеры скриптов для быстр
 2. Запустите `node example/user_withdraw_by_open_id.js`.
 
 #### Создание кассового ордера
-1. Укажите `OutOrderNo`, `TokenId`, `Quantity` и `NotifyUrl` в `config.yaml`.
+1. Укажите `OutOrderNo`, `OutUserId` (обязательно в режиме фиксированного адреса), `TokenId`, `Quantity`, `NotifyUrl` и `OrderDetail` в `config.yaml`.
 2. Запустите `node example/new_order.js`.
 
 #### Запрос баланса кошелька

@@ -92,7 +92,7 @@ Stellen Sie vor dem Ausführen der Skripte sicher, dass sich die konfigurierte D
 2. Führen Sie `node example/user_withdraw_by_open_id.js` aus.
 
 #### Kassenbestellung erstellen
-1. Geben Sie `OutOrderNo`, `TokenId`, `Quantity` und `NotifyUrl` in `config.yaml` an.
+1. Geben Sie `OutOrderNo`, `OutUserId` (im festen Adressmodus erforderlich), `TokenId`, `Quantity`, `NotifyUrl` und `OrderDetail` in `config.yaml` an.
 2. Führen Sie `node example/new_order.js` aus.
 
 #### Wallet-Guthaben abfragen

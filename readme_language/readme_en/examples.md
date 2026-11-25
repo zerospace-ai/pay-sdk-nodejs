@@ -92,7 +92,7 @@ Before running the scripts, ensure that the configured `config.yaml` file is pla
 2. Run `node example/user_withdraw_by_open_id.js`.
 
 #### Create Cashier Order
-1. Specify `OutOrderNo`, `TokenId`, `Quantity`, and `NotifyUrl` in `config.yaml`.
+1. Specify `OutOrderNo`, `OutUserId` (required in fixed-address mode), `TokenId`, `Quantity`, `NotifyUrl`, and `OrderDetail` in `config.yaml`.
 2. Run `node example/new_order.js`.
 
 #### Query Wallet Balance

@@ -92,7 +92,7 @@ Komut dosyalarını çalıştırmadan önce, yapılandırılmış `config.yaml` 
 2. `node example/user_withdraw_by_open_id.js` komutunu çalıştırın.
 
 #### Kasa Siparişi Oluştur
-1. `config.yaml` dosyasında `OutOrderNo`, `TokenId`, `Quantity` ve `NotifyUrl` bilgilerini belirtin.
+1. `config.yaml` dosyasında `OutOrderNo`, `OutUserId` (sabit adres modunda zorunlu), `TokenId`, `Quantity`, `NotifyUrl` ve `OrderDetail` bilgilerini belirtin.
 2. `node example/new_order.js` komutunu çalıştırın.
 
 #### Cüzdan Bakiyesini Sorgula

@@ -31,13 +31,43 @@ class CryptoPaySDK {
     });
   }
 
-  async newOrder(outOrderNo, tokenId, quantity, notifyUrl) {
-    return this.client.post(paths.PathNewOrder, {
-      outOrderNo,
-      tokenId,
-      quantity,
-      notifyUrl,
-    });
+  /**
+   * Build cashier newOrder request payload, omitting empty/null/undefined optional fields.
+   * Supports either an options object:
+   *   { outOrderNo, outUserId, tokenId, quantity, notifyUrl, orderDetail }
+   * or positional arguments:
+   *   (outOrderNo, tokenId, quantity, notifyUrl = null, outUserId = null, orderDetail = null)
+   */
+  buildNewOrderPayload(outOrderNo, tokenId, quantity, notifyUrl = null, outUserId = null, orderDetail = null) {
+    let opts;
+    if (outOrderNo && typeof outOrderNo === 'object') {
+      opts = outOrderNo;
+    } else {
+      opts = { outOrderNo, outUserId, tokenId, quantity, notifyUrl, orderDetail };
+    }
+
+    const reqBody = {
+      outOrderNo: opts.outOrderNo,
+      tokenId: typeof opts.tokenId === 'string' && /^\d+$/.test(opts.tokenId) ? Number(opts.tokenId) : opts.tokenId,
+      quantity: opts.quantity,
+    };
+
+    if (opts.outUserId !== undefined && opts.outUserId !== null && opts.outUserId !== '') {
+      reqBody.outUserId = opts.outUserId;
+    }
+    if (opts.notifyUrl !== undefined && opts.notifyUrl !== null && opts.notifyUrl !== '') {
+      reqBody.notifyUrl = opts.notifyUrl;
+    }
+    if (opts.orderDetail !== undefined && opts.orderDetail !== null && opts.orderDetail !== '') {
+      reqBody.orderDetail = opts.orderDetail;
+    }
+
+    return reqBody;
+  }
+
+  async newOrder(outOrderNo, tokenId, quantity, notifyUrl = null, outUserId = null, orderDetail = null) {
+    const reqBody = this.buildNewOrderPayload(outOrderNo, tokenId, quantity, notifyUrl, outUserId, orderDetail);
+    return this.client.post(paths.PathNewOrder, reqBody);
   }
 
   async getWalletBalance(address, contractAddress, chainId) {

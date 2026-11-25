@@ -92,7 +92,7 @@ Node.js を使用して `example/` ディレクトリ内のスクリプトを直
 2. `node example/user_withdraw_by_open_id.js` を実行します。
 
 #### レジ注文の作成
-1. `config.yaml` で `OutOrderNo`, `TokenId`, `Quantity`, `NotifyUrl` を指定します。
+1. `config.yaml` で `OutOrderNo`, `OutUserId`（固定アドレスモード時は必須）, `TokenId`, `Quantity`, `NotifyUrl`, `OrderDetail` を指定します。
 2. `node example/new_order.js` を実行します。
 
 #### ウォレット残高照会
