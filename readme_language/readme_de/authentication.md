@@ -87,3 +87,43 @@ Die von der Plattform zurückgegebenen Daten enthalten ebenfalls ein `sign`-Feld
 Nachdem der Händler die Antwort erhalten hat, muss er dieses Signatur mit dem `PlatformPubKey` (öffentlicher Schlüssel der Plattform) in `config.yaml` überprüfen, um sicherzustellen, dass die Daten nicht manipuliert wurden.
 
 > **💡 Tipp:** Das Node.js SDK bietet die Methode `verifyRSAsignature(mapObj, data.sign)` für Entwickler, um die von der Plattform zurückgegebenen Daten schnell zu überprüfen.
+
+---
+
+## 5. Signatur v1 / v2 und Umstellung
+
+> **Veraltet (Deprecated):** Das bisherige v1-Signatur- und Prüfverfahren (MD5 + MD5withRSA) ist **veraltet (Deprecated)**. Bitte verwenden Sie zwingend die neue **v2-Prüfung** (`signVersion: 2` + `nonce` + `HMAC-SHA256` + `SHA256withRSA`); v1 bleibt nur vorübergehend für die Übergangsphase erhalten.
+
+Das SDK unterstützt beide Signaturversionen, **verwendet standardmäßig v2** und sendet automatisch den Header `signVersion: 2`. Händler in der **Übergangsphase** (Standard auf der Plattform) können v1 und v2 parallel nutzen und Schnittstelle für Schnittstelle umstellen. Nach der Umstellung auf **nur v2** werden v1-Anfragen abgelehnt.
+
+| Merkmal | v1 (veraltet / Deprecated) | v2 (Standard / erforderlich) |
+| :--- | :--- | :--- |
+| `signVersion` | Keiner | `2` |
+| Anfragesignatur `sign` | `MD5` | `HMAC-SHA256` |
+| `clientSign` | `MD5withRSA` | `SHA256withRSA` |
+| Replay-Schutz | Keiner | Header `nonce`; `timestamp` innerhalb von ±300 Sekunden |
+| Signatur von Antwort / Callback | `MD5withRSA` | Händler mit nur v2: `SHA256withRSA`; Übergangsphase: `MD5withRSA` |
+
+Zu signierende Zeichenfolge in v2 (Pfad ohne Host und Query-String):
+
+```text
+METHOD\nPATH\nTIMESTAMP\nNONCE\nPARAM_STRING
+```
+
+- Eine `nonce` ist nur einmal gültig. Signieren Sie daher vor jeder Wiederholung neu.
+- Die Prüfung von Antworten und Callbacks wählt den Algorithmus anhand des zurückgegebenen `signType`, unabhängig von der Version der Anfrage. Callbacks können als Formular oder JSON eintreffen.
+
+```js
+const sdk = new CryptoPaySDK({
+  apiKey, apiSecret, platformPubKey, platformRiskPubKey, rsaPrivateKey,
+  signVersion: 'v2', // Standard ist v2 (empfohlen); v1 ist veraltet (Deprecated)
+});
+const { data, rawBody } = await sdk.newOrder({ outOrderNo: 'T1', tokenId: 6, quantity: '0.01' });
+
+// Antwort prüfen
+sdk.verifyResponseSignature(rawBody);
+
+// Callback prüfen (Formular oder JSON)
+const params = sdk.parseCallbackParams(rawCallbackBody);
+sdk.verifyCallbackSignature(params); // verifyRiskCallbackSignature: /withdrawal/order/check
+```

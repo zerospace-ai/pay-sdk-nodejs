@@ -87,3 +87,43 @@ SDK は内部的にすべての署名ロジックを自動的に処理します�
 加盟店が応答を受け取った後、データが改ざんされていないことを確認するために、`config.yaml` の `PlatformPubKey` (プラットフォームの公開鍵) を使用してこの署名を検証する必要があります。
 
 > **💡 ヒント:** Node.js SDK には、開発者がプラットフォームから返されたデータをすばやく検証するための `verifyRSAsignature(mapObj, data.sign)` メソッドが用意されています。
+
+---
+
+## 5. 署名 v1 / v2 と切り替え
+
+> **非推奨（Deprecated）:** 旧版の v1 署名検証方式（MD5 + MD5withRSA）は**非推奨（期限切れ / Deprecated）**となりました。必ず新しい **v2 検証**（`signVersion: 2` + `nonce` + `HMAC-SHA256` + `SHA256withRSA`）をご利用ください（v1 は移行期間互換のためにのみ残されています）。
+
+SDK は両方の署名バージョンに対応し、**デフォルトは v2** で、ヘッダー `signVersion: 2` を自動的に送信します。**移行期間**（プラットフォームのデフォルト）の加盟店は v1 と v2 を併用でき、API ごとに切り替えられます。プラットフォームが加盟店を **v2 のみ** に切り替えると、v1 のリクエストは拒否されます。
+
+| 項目 | v1（非推奨 / Deprecated） | v2（デフォルト / 推奨） |
+| :--- | :--- | :--- |
+| `signVersion` | なし | `2` |
+| リクエスト署名 `sign` | `MD5` | `HMAC-SHA256` |
+| `clientSign` | `MD5withRSA` | `SHA256withRSA` |
+| リプレイ対策 | なし | `nonce` ヘッダー、`timestamp` の誤差は ±300 秒以内 |
+| レスポンス / コールバック署名 | `MD5withRSA` | v2 のみの加盟店：`SHA256withRSA`、移行期間：`MD5withRSA` |
+
+v2 の署名対象文字列（パスにホストとクエリ文字列は含めません）：
+
+```text
+METHOD\nPATH\nTIMESTAMP\nNONCE\nPARAM_STRING
+```
+
+- `nonce` は一度しか使用できません。再試行のたびに署名し直してください。
+- レスポンスとコールバックの検証では、リクエストのバージョンに関係なく、返された `signType` に応じてアルゴリズムが自動選択されます。コールバックはフォーム形式と JSON の両方に対応しています。
+
+```js
+const sdk = new CryptoPaySDK({
+  apiKey, apiSecret, platformPubKey, platformRiskPubKey, rsaPrivateKey,
+  signVersion: 'v2', // デフォルトは v2（推奨）。v1 は非推奨（Deprecated）
+});
+const { data, rawBody } = await sdk.newOrder({ outOrderNo: 'T1', tokenId: 6, quantity: '0.01' });
+
+// レスポンスの検証
+sdk.verifyResponseSignature(rawBody);
+
+// コールバックの検証（フォームまたは JSON）
+const params = sdk.parseCallbackParams(rawCallbackBody);
+sdk.verifyCallbackSignature(params); // verifyRiskCallbackSignature: /withdrawal/order/check
+```

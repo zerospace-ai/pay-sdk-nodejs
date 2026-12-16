@@ -87,3 +87,43 @@ SDK는 내부적으로 모든 서명 로직을 자동으로 처리합니다. 다
 가맹점은 응답을 받은 후 데이터가 변조되지 않았는지 확인하기 위해 `config.yaml`의 `PlatformPubKey`(플랫폼 퍼블릭 키)를 사용하여 이 서명을 검증해야 합니다.
 
 > **💡 팁:** Node.js SDK는 개발자가 플랫폼에서 반환된 데이터를 빠르게 검증할 수 있도록 `verifyRSAsignature(mapObj, data.sign)` 메서드를 제공합니다.
+
+---
+
+## 5. 서명 v1 / v2 및 전환
+
+> **사용 중단(Deprecated):** 기존 v1 서명 검증 방식(MD5 + MD5withRSA)은 **만료 및 지원 중단(Deprecated)**되었습니다. 반드시 새로운 **v2 검증**(`signVersion: 2` + `nonce` + `HMAC-SHA256` + `SHA256withRSA`)을 사용하세요. v1은 전환 기간 호환용으로만 유지됩니다.
+
+SDK는 두 가지 서명 버전을 모두 지원하며 **기본값은 v2**이고 `signVersion: 2` 헤더를 자동으로 전송합니다. **전환 기간**(플랫폼 기본값) 가맹점은 v1과 v2를 함께 사용하며 API별로 전환할 수 있습니다. 플랫폼이 가맹점을 **v2 전용**으로 전환하면 v1 요청은 거부됩니다.
+
+| 항목 | v1(사용 중단 / Deprecated) | v2(기본값 / 필수) |
+| :--- | :--- | :--- |
+| `signVersion` | 없음 | `2` |
+| 요청 서명 `sign` | `MD5` | `HMAC-SHA256` |
+| `clientSign` | `MD5withRSA` | `SHA256withRSA` |
+| 재전송 공격 방지 | 없음 | `nonce` 헤더, `timestamp` 오차 ±300초 이내 |
+| 응답 / 콜백 서명 | `MD5withRSA` | v2 전용 가맹점: `SHA256withRSA`, 전환 기간: `MD5withRSA` |
+
+v2 서명 대상 문자열(경로에 호스트와 쿼리 문자열 제외):
+
+```text
+METHOD\nPATH\nTIMESTAMP\nNONCE\nPARAM_STRING
+```
+
+- `nonce`는 한 번만 사용할 수 있으므로 재시도할 때마다 다시 서명해야 합니다.
+- 응답 및 콜백 검증은 요청 버전과 관계없이 반환된 `signType`에 따라 알고리즘을 자동으로 선택합니다. 콜백은 폼 형식과 JSON을 모두 지원합니다.
+
+```js
+const sdk = new CryptoPaySDK({
+  apiKey, apiSecret, platformPubKey, platformRiskPubKey, rsaPrivateKey,
+  signVersion: 'v2', // 기본값 v2(권장), v1은 사용 중단(Deprecated)
+});
+const { data, rawBody } = await sdk.newOrder({ outOrderNo: 'T1', tokenId: 6, quantity: '0.01' });
+
+// 응답 검증
+sdk.verifyResponseSignature(rawBody);
+
+// 콜백 검증(폼 또는 JSON)
+const params = sdk.parseCallbackParams(rawCallbackBody);
+sdk.verifyCallbackSignature(params); // verifyRiskCallbackSignature: /withdrawal/order/check
+```

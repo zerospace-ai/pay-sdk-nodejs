@@ -87,3 +87,43 @@ The data returned by the platform will also contain a `sign` field, which is the
 After the merchant receives the response, they must use `PlatformPubKey` (the platform's public key) in `config.yaml` to verify this signature to ensure the data has not been tampered with.
 
 > **💡 Tip:** The nodejs SDK provides the `verifyRSAsignature(mapObj, data.sign)` method for developers to quickly verify the data returned by the platform.
+
+---
+
+## 5. Signature v1 / v2 and Switching
+
+> **Deprecated (v1):** The legacy v1 verification flow (MD5 + MD5withRSA) is **deprecated** and marked deprecated in the SDK. You must use **v2** (`signVersion: 2` + `nonce` + `HMAC-SHA256` + `SHA256withRSA`); v1 is kept only temporarily for transition compatibility.
+
+The SDK supports both signature versions, **uses v2 by default** and sends the header `signVersion: 2` for you. Merchants in the **transition period** (the platform default) can use v1 and v2 side by side and switch one API at a time. After the platform switches a merchant to **v2 only**, v1 requests are rejected.
+
+| Item | v1 (deprecated) | v2 (default / required) |
+| :--- | :--- | :--- |
+| `signVersion` | None | `2` |
+| Request `sign` | `MD5` | `HMAC-SHA256` |
+| `clientSign` | `MD5withRSA` | `SHA256withRSA` |
+| Replay protection | None | `nonce` header; `timestamp` within ±300 seconds |
+| Response / callback signature | `MD5withRSA` | v2-only merchants: `SHA256withRSA`; transition period: `MD5withRSA` |
+
+v2 string to sign (path without host or query string):
+
+```text
+METHOD\nPATH\nTIMESTAMP\nNONCE\nPARAM_STRING
+```
+
+- A `nonce` can be used only once, so sign again before every retry.
+- Response and callback verification picks the algorithm from the returned `signType`, whichever version the request used. Callbacks may be form-urlencoded or JSON.
+
+```js
+const sdk = new CryptoPaySDK({
+  apiKey, apiSecret, platformPubKey, platformRiskPubKey, rsaPrivateKey,
+  signVersion: 'v2', // v2 by default (recommended); v1 is deprecated
+});
+const { data, rawBody } = await sdk.newOrder({ outOrderNo: 'T1', tokenId: 6, quantity: '0.01' });
+
+// Verify a response
+sdk.verifyResponseSignature(rawBody);
+
+// Verify a callback (form or JSON)
+const params = sdk.parseCallbackParams(rawCallbackBody);
+sdk.verifyCallbackSignature(params); // verifyRiskCallbackSignature: /withdrawal/order/check
+```

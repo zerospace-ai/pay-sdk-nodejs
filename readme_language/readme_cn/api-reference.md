@@ -55,7 +55,9 @@
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/user/create' \
 --header 'key: vratson2i5hjxgkd' \
---header 'sign: 0592dc64d480fb119d1e07ce06011db8' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'clientSign: xxxxxxxxxxxxxxxxx' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1725076567682' \
@@ -92,7 +94,9 @@ curl --location 'https://sandbox-api.privatex.io/sdk/user/create' \
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/wallet/create' \
 --header 'key: vratson2i5hjxgkd' \
---header 'sign: 0592dc64d480fb119d1e07ce06011db8' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'clientSign: xxxxxxxxxxxxxxxxx' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1725076567682' \
@@ -129,7 +133,9 @@ curl --location 'https://sandbox-api.privatex.io/sdk/wallet/create' \
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/wallet/getWalletAddresses' \
 --header 'key: vratson2i5hjxgkd' \
---header 'sign: 0592dc64d480fb119d1e07ce06011db8' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'clientSign: xxxxxxxxxxxxxxxxx' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1725076567682' \
@@ -181,7 +187,9 @@ curl --location 'https://sandbox-api.privatex.io/sdk/wallet/getWalletAddresses' 
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/partner/UserWithdrawByOpenID' \
 --header 'key: vratson2i5hjxgkd' \
---header 'sign: 0592dc64d480fb119d1e07ce06011db8' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'clientSign: xxxxxxxxxxxxxxxxx' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1725076567682' \
@@ -228,7 +236,7 @@ curl --location 'https://sandbox-api.privatex.io/sdk/partner/UserWithdrawByOpenI
 | `code` | int | 验证结果。`0` 表示同意放行提现；其他数字表示拒绝。 |
 | `timestamp` | int | 当前秒级时间戳 |
 | `message` | string | 自定义描述 |
-| `sign` | string | 商户使用自己的 RSA 私钥对响应数据进行签名 |
+| `sign` | string | 商户使用自己的 RSA 私钥，对收到的回调参数（去掉 `sign`，按参数名升序拼接）进行签名 |
 
 ---
 
@@ -308,7 +316,9 @@ curl --location 'https://sandbox-api.privatex.io/sdk/partner/UserWithdrawByOpenI
 ```bash
 curl --location 'https://vapi.dogpay.ai/sdk/api/v2/exchange/cashier/newOrder' \
 --header 'key: your_api_key' \
---header 'sign: 1b5b885633560f447f38073f964ad51b' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'clientSign: your_rsa_sign_base64' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1770606706659' \
@@ -396,7 +406,9 @@ curl --location 'https://vapi.dogpay.ai/sdk/api/v2/exchange/cashier/newOrder' \
 ```bash
 curl --location --request POST 'https://sandbox-api.privatex.io/sdk/wallet/balance' \
 --header 'key: your_api_key' \
---header 'sign: your_md5_sign' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1725076567682' \
 --data-raw '{

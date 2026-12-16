@@ -2,8 +2,6 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { CryptoPaySDK } = require('..');
-const { RSAApi } = require('../api/api_rsa');
-const { toStringMap } = require('../rsa_utils/rsa_utils');
 
 (async () => {
   try {
@@ -15,22 +13,22 @@ const { toStringMap } = require('../rsa_utils/rsa_utils');
       platformPubKey: conf.PlatformPubKey,
       platformRiskPubKey: conf.PlatformRiskPubKey,
       rsaPrivateKey: conf.RsaPrivateKey,
+      endpoint: conf.Endpoint,
+      signVersion: conf.SignVersion, // 'v2' (default) or 'v1'
     });
 
     const address = conf.WalletAddress || 'rXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
     const contractAddress = conf.ContractAddress || 'XRP';
     const chainId = conf.WalletBalanceChainId !== undefined ? Number(conf.WalletBalanceChainId) : 5;
 
-    const { data, headers } = await sdk.getWalletBalance(address, contractAddress, chainId);
+    const { data, rawBody } = await sdk.getWalletBalance(address, contractAddress, chainId);
 
     console.log('Response:', JSON.stringify(data, null, 2));
 
     // Verify signature on SUCCESS code (1) if sign is present
     if (data && data.code === 1) {
       if (data.sign) {
-        const rsa = new RSAApi(sdk.sdk);
-        const mapObj = toStringMap(JSON.stringify(data));
-        await rsa.verifyRSAsignature(mapObj, data.sign);
+        sdk.verifyResponseSignature(rawBody);
         console.log('VerifyRSAsignature success');
       }
       console.log('Wallet Address:', address);

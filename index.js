@@ -1,11 +1,14 @@
 const { SDKConfig, newSDK } = require('./api/init_sdk');
 const { Client } = require('./api/client');
+const { RSAApi } = require('./api/api_rsa');
 const paths = require('./api/api_paths');
+const { parseCallbackParams } = require('./rsa_utils/rsa_utils');
 
 class CryptoPaySDK {
   constructor(config) {
     this.sdk = newSDK(new SDKConfig(config));
-    this.client = new Client(this.sdk);
+    this.client = new Client(this.sdk, config && config.httpClient ? config.httpClient : null);
+    this.rsa = new RSAApi(this.sdk);
   }
 
   async createUser(OpenId) {
@@ -84,6 +87,24 @@ class CryptoPaySDK {
 
   async signClient(reqBody) {
     return this.client.signClient(reqBody);
+  }
+
+  // Parse a raw callback body, form-urlencoded or JSON
+  parseCallbackParams(body) {
+    return parseCallbackParams(body);
+  }
+
+  // Pass the rawBody returned by the request methods
+  verifyResponseSignature(rawBody) {
+    return this.rsa.verifyResponseSignature(rawBody);
+  }
+
+  verifyCallbackSignature(params) {
+    return this.rsa.verifyRSAsignature(params, params.sign, params.signType);
+  }
+
+  verifyRiskCallbackSignature(params) {
+    return this.rsa.verifyRiskRSAsignature(params, params.sign, params.signType);
   }
 }
 

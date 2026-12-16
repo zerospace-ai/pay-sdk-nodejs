@@ -55,7 +55,9 @@ Crea un nuevo usuario de plataforma, requiriendo el ID único del usuario, que e
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/user/create' \
 --header 'key: vratson2i5hjxgkd' \
---header 'sign: 0592dc64d480fb119d1e07ce06011db8' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'clientSign: xxxxxxxxxxxxxxxxx' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1725076567682' \
@@ -92,7 +94,9 @@ Crea una cuenta de billetera para el usuario en la red blockchain especificada.
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/wallet/create' \
 --header 'key: vratson2i5hjxgkd' \
---header 'sign: 0592dc64d480fb119d1e07ce06011db8' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'clientSign: xxxxxxxxxxxxxxxxx' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1725076567682' \
@@ -129,7 +133,9 @@ Obtiene las direcciones de depósito de billeteras blockchain para un usuario (a
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/wallet/getWalletAddresses' \
 --header 'key: vratson2i5hjxgkd' \
---header 'sign: 0592dc64d480fb119d1e07ce06011db8' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'clientSign: xxxxxxxxxxxxxxxxx' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1725076567682' \
@@ -181,7 +187,9 @@ Inicia una operación de retiro, transfiriendo fondos desde el fondo común del 
 ```bash
 curl --location 'https://sandbox-api.privatex.io/sdk/partner/UserWithdrawByOpenID' \
 --header 'key: vratson2i5hjxgkd' \
---header 'sign: 0592dc64d480fb119d1e07ce06011db8' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'clientSign: xxxxxxxxxxxxxxxxx' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1725076567682' \
@@ -228,7 +236,7 @@ Después del procesamiento, la API del comerciante debe devolver el siguiente JS
 | `code` | int | Resultado de la verificación. `0` significa aceptar la liberación; otros números significan rechazar. |
 | `timestamp` | int | Marca de tiempo actual en segundos |
 | `message` | string | Descripción personalizada |
-| `sign` | string | El comerciante firma los datos de respuesta utilizando su propia clave privada RSA |
+| `sign` | string | El comerciante firma los parámetros recibidos en el callback (sin `sign`, concatenados en orden ascendente de clave) con su propia clave privada RSA |
 
 ---
 
@@ -308,7 +316,9 @@ Esta interfaz permite a los comerciantes iniciar solicitudes de pago o recarga. 
 ```bash
 curl --location 'https://vapi.dogpay.ai/sdk/api/v2/exchange/cashier/newOrder' \
 --header 'key: your_api_key' \
---header 'sign: 1b5b885633560f447f38073f964ad51b' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'clientSign: your_rsa_sign_base64' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1770606706659' \
@@ -396,7 +406,9 @@ Consulta el saldo de tokens o monedas para una dirección de billetera especific
 ```bash
 curl --location --request POST 'https://sandbox-api.privatex.io/sdk/wallet/balance' \
 --header 'key: your_api_key' \
---header 'sign: your_md5_sign' \
+--header 'signVersion: 2' \
+--header 'nonce: a1b2c3d4e5f60718' \
+--header 'sign: your_hmac_sha256_sign' \
 --header 'Content-Type: application/json' \
 --header 'timestamp: 1725076567682' \
 --data-raw '{

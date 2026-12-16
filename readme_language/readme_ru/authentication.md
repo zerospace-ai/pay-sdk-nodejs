@@ -87,3 +87,43 @@ SDK автоматически обрабатывает всю логику по
 После получения ответа продавец должен использовать `PlatformPubKey` (открытый ключ платформы) из `config.yaml` для проверки этой подписи, чтобы убедиться, что данные не были подделаны.
 
 > **💡 Подсказка:** Node.js SDK предоставляет метод `verifyRSAsignature(mapObj, data.sign)`, который позволяет разработчикам быстро проверить данные, возвращенные платформой.
+
+---
+
+## 5. Подпись v1 / v2 и переключение
+
+> **Устарело (Deprecated):** Проверка подписи v1 (MD5 + MD5withRSA) **устарела (Deprecated)**. Необходимо использовать новую **подпись v2** (`signVersion: 2` + `nonce` + `HMAC-SHA256` + `SHA256withRSA`); методы v1 сохранены только на время переходного периода.
+
+SDK поддерживает обе версии подписи, **по умолчанию использует v2** и автоматически отправляет заголовок `signVersion: 2`. Продавцы в **переходном периоде** (по умолчанию на платформе) могут одновременно использовать v1 и v2 и переводить API по одному. После перевода продавца на **только v2** запросы v1 отклоняются.
+
+| Параметр | v1 (устарела / Deprecated) | v2 (по умолчанию / обязательно) |
+| :--- | :--- | :--- |
+| `signVersion` | Нет | `2` |
+| Подпись запроса `sign` | `MD5` | `HMAC-SHA256` |
+| `clientSign` | `MD5withRSA` | `SHA256withRSA` |
+| Защита от повторов | Нет | Заголовок `nonce`; отклонение `timestamp` не более ±300 секунд |
+| Подпись ответа / callback | `MD5withRSA` | Продавцы «только v2»: `SHA256withRSA`; переходный период: `MD5withRSA` |
+
+Строка для подписи v2 (путь без домена и строки запроса):
+
+```text
+METHOD\nPATH\nTIMESTAMP\nNONCE\nPARAM_STRING
+```
+
+- Каждый `nonce` можно использовать только один раз, поэтому перед каждым повтором подписывайте запрос заново.
+- При проверке ответов и callback алгоритм выбирается по полученному `signType` независимо от версии запроса. Callback может приходить в виде формы или JSON.
+
+```js
+const sdk = new CryptoPaySDK({
+  apiKey, apiSecret, platformPubKey, platformRiskPubKey, rsaPrivateKey,
+  signVersion: 'v2', // по умолчанию v2 (рекомендуется); v1 устарела (Deprecated)
+});
+const { data, rawBody } = await sdk.newOrder({ outOrderNo: 'T1', tokenId: 6, quantity: '0.01' });
+
+// Проверка ответа
+sdk.verifyResponseSignature(rawBody);
+
+// Проверка callback (форма или JSON)
+const params = sdk.parseCallbackParams(rawCallbackBody);
+sdk.verifyCallbackSignature(params); // verifyRiskCallbackSignature: /withdrawal/order/check
+```

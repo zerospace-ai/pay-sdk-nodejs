@@ -87,3 +87,43 @@ SDK 内部已经自动处理了所有签名逻辑。如果你需要独立开发�
 商户端收到响应后，必须使用 `config.yaml` 中的 `PlatformPubKey`（平台公钥）来验证此签名，以确保数据未被篡改。
 
 > **💡 提示：** nodejs SDK 已提供 `verifyRSAsignature(mapObj, data.sign)` 方法供开发者快捷验证平台返回的数据。
+
+---
+
+## 5. 签名 v1 / v2 与切换
+
+> **注意：** 旧版 v1 签名验证方式（MD5 + MD5withRSA）**已过期（Deprecated）**，请务必使用新版 v2 验证（`signVersion: 2` + `nonce` + `HMAC-SHA256` + `SHA256withRSA`）。SDK 中 v1 相关方法及配置项已标记为过期，仅作过渡期兼容。
+
+SDK 同时支持两套签名，**默认使用 v2**，并自动带上请求头 `signVersion: 2`。平台上的商户分两种：**过渡期**（默认）商户 v1、v2 都可以用，方便逐个接口切换；切到**仅 v2** 后，v1 请求会被拒绝。
+
+| 项目 | v1（已过期 / Deprecated） | v2（默认 / 推荐） |
+| :--- | :--- | :--- |
+| `signVersion` | 无 | `2` |
+| 请求签名 `sign` | `MD5` | `HMAC-SHA256` |
+| 客户端签名 `clientSign` | `MD5withRSA` | `SHA256withRSA` |
+| 防重放 | 无 | `nonce` 请求头，`timestamp` 误差不超过 ±300 秒 |
+| 响应 / 回调签名 | `MD5withRSA` | 仅 v2 商户：`SHA256withRSA`；过渡期商户：`MD5withRSA` |
+
+v2 待签串（路径不含域名和查询串）：
+
+```text
+METHOD\nPATH\nTIMESTAMP\nNONCE\nPARAM_STRING
+```
+
+- `nonce` 只能使用一次，重试时必须重新签名。
+- 响应和回调验签会根据返回的 `signType` 自动选择算法，与请求使用的版本无关；回调同时支持表单和 JSON。
+
+```js
+const sdk = new CryptoPaySDK({
+  apiKey, apiSecret, platformPubKey, platformRiskPubKey, rsaPrivateKey,
+  signVersion: 'v2', // 默认且必须使用 v2；v1 已过期（Deprecated）
+});
+const { data, rawBody } = await sdk.newOrder({ outOrderNo: 'T1', tokenId: 6, quantity: '0.01' });
+
+// 验证响应
+sdk.verifyResponseSignature(rawBody);
+
+// 验证回调（表单或 JSON）
+const params = sdk.parseCallbackParams(rawCallbackBody);
+sdk.verifyCallbackSignature(params); // verifyRiskCallbackSignature: /withdrawal/order/check
+```

@@ -87,3 +87,43 @@ Platform tarafından döndürülen veriler ayrıca, platformun yanıt verilerini
 Tüccar yanıtı aldıktan sonra, verilerin tahrif edilmediğinden emin olmak için bu imzayı doğrulamak amacıyla `config.yaml` içindeki `PlatformPubKey` (platformun genel anahtarı) değerini kullanmalıdır.
 
 > **💡 İpucu:** Node.js SDK, geliştiricilerin platform tarafından döndürülen verileri hızlı bir şekilde doğrulaması için `verifyRSAsignature(mapObj, data.sign)` yöntemini sağlar.
+
+---
+
+## 5. İmza v1 / v2 ve Geçiş
+
+> **Kullanımdan kaldırıldı (Deprecated):** Eski v1 imza doğrulama yöntemi (MD5 + MD5withRSA) **kullanımdan kaldırılmıştır (Deprecated)**. Yeni **v2 doğrulamasını** (`signVersion: 2` + `nonce` + `HMAC-SHA256` + `SHA256withRSA`) kullanmanız gerekir; v1 yalnızca geçiş dönemi uyumluluğu için korunur.
+
+SDK her iki imza sürümünü de destekler, **varsayılan olarak v2 kullanır** ve `signVersion: 2` başlığını otomatik gönderir. **Geçiş dönemindeki** (platform varsayılanı) tüccarlar v1 ve v2'yi birlikte kullanabilir ve API'leri tek tek geçirebilir. Platform tüccarı **yalnızca v2**'ye geçirdikten sonra v1 istekleri reddedilir.
+
+| Öğe | v1 (kullanımdan kaldırıldı / Deprecated) | v2 (varsayılan / gerekli) |
+| :--- | :--- | :--- |
+| `signVersion` | Yok | `2` |
+| İstek imzası `sign` | `MD5` | `HMAC-SHA256` |
+| `clientSign` | `MD5withRSA` | `SHA256withRSA` |
+| Tekrar saldırısı koruması | Yok | `nonce` başlığı; `timestamp` farkı en fazla ±300 saniye |
+| Yanıt / callback imzası | `MD5withRSA` | Yalnızca v2 tüccarları: `SHA256withRSA`; geçiş dönemi: `MD5withRSA` |
+
+v2 imzalanacak dize (yol, alan adı ve sorgu dizesi içermez):
+
+```text
+METHOD\nPATH\nTIMESTAMP\nNONCE\nPARAM_STRING
+```
+
+- Bir `nonce` yalnızca bir kez kullanılabilir; her yeniden denemeden önce tekrar imzalayın.
+- Yanıt ve callback doğrulaması, isteğin sürümünden bağımsız olarak dönen `signType` değerine göre algoritmayı seçer. Callback'ler form veya JSON biçiminde gelebilir.
+
+```js
+const sdk = new CryptoPaySDK({
+  apiKey, apiSecret, platformPubKey, platformRiskPubKey, rsaPrivateKey,
+  signVersion: 'v2', // varsayılan v2 (önerilen); v1 kullanımdan kaldırıldı (Deprecated)
+});
+const { data, rawBody } = await sdk.newOrder({ outOrderNo: 'T1', tokenId: 6, quantity: '0.01' });
+
+// Yanıtı doğrulama
+sdk.verifyResponseSignature(rawBody);
+
+// Callback doğrulama (form veya JSON)
+const params = sdk.parseCallbackParams(rawCallbackBody);
+sdk.verifyCallbackSignature(params); // verifyRiskCallbackSignature: /withdrawal/order/check
+```

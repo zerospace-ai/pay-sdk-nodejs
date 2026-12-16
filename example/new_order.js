@@ -2,8 +2,6 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { CryptoPaySDK } = require('..');
-const { RSAApi } = require('../api/api_rsa');
-const { toStringMap } = require('../rsa_utils/rsa_utils');
 
 (async () => {
   try {
@@ -15,6 +13,8 @@ const { toStringMap } = require('../rsa_utils/rsa_utils');
       platformPubKey: conf.PlatformPubKey,
       platformRiskPubKey: conf.PlatformRiskPubKey,
       rsaPrivateKey: conf.RsaPrivateKey,
+      endpoint: conf.Endpoint,
+      signVersion: conf.SignVersion, // 'v2' (default) or 'v1'
     });
 
     const outOrderNo = conf.OutOrderNo || 'TEST_ORDER_123456';
@@ -25,7 +25,7 @@ const { toStringMap } = require('../rsa_utils/rsa_utils');
     const notifyUrl = conf.NotifyUrl !== undefined ? conf.NotifyUrl : 'https://your-domain.com/callback';
     const orderDetail = conf.OrderDetail || '';
 
-    const { data } = await sdk.newOrder({
+    const { data, rawBody } = await sdk.newOrder({
       outOrderNo,
       outUserId,
       tokenId,
@@ -37,9 +37,7 @@ const { toStringMap } = require('../rsa_utils/rsa_utils');
 
     if (data && data.code === 1) {
       if (data.sign) {
-        const rsa = new RSAApi(sdk.sdk);
-        const mapObj = toStringMap(JSON.stringify(data));
-        await rsa.verifyRSAsignature(mapObj, data.sign);
+        sdk.verifyResponseSignature(rawBody);
         console.log('VerifyRSAsignature success');
       }
       if (data.data) {

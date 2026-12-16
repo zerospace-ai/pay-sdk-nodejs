@@ -6,8 +6,6 @@ const path = require("path");
 const log = require("console");
 
 const { CryptoPaySDK } = require('..');
-const { RSAApi } = require('../api/api_rsa');
-const { toStringMap } = require('../rsa_utils/rsa_utils');
 
 
 function main() {
@@ -21,21 +19,20 @@ function main() {
       platformPubKey: conf.PlatformPubKey,
       platformRiskPubKey: conf.PlatformRiskPubKey,
       rsaPrivateKey: conf.RsaPrivateKey,
+      endpoint: conf.Endpoint,
+      signVersion: conf.SignVersion, // 'v2' (default) or 'v1'
     });
 
   const app = express();
-  app.use(bodyParser.json());
+  // Keep the raw body: callbacks may be form-urlencoded or JSON
+  app.use(bodyParser.raw({ type: () => true }));
 
   app.post("/withdrawal/order/check", async (req, res) => {
     try {
-      const body = req.body;
-      log.log("Raw JSON:", JSON.stringify(body));
+      log.log("Raw body:", req.body.toString('utf8'));
 
-      const reqObj = body;
-
-      const rsa = new RSAApi(apiObj.sdk);
-      const mapObj = toStringMap(JSON.stringify(body));
-      await rsa.verifyRiskRSAsignature(mapObj, reqObj.sign);
+      const params = apiObj.parseCallbackParams(req.body);
+      apiObj.verifyRiskCallbackSignature(params);
       console.log('VerifyRiskRSAsignature success');
 
       const timestamp = Math.floor(Date.now() / 1000).toString();
@@ -47,12 +44,9 @@ function main() {
         sign: "",
       };
 
-      const jStr = JSON.stringify(reqObj);
-      const reqMapObj = toStringMap(jStr);
-
       let clientSign, signErr;
       try {
-        clientSign = await apiObj.signClient(reqMapObj);
+        clientSign = await apiObj.signClient(params);
       } catch (e) {
         signErr = e;
       }
@@ -65,6 +59,9 @@ function main() {
       }
 
       rsp.sign = clientSign;
+      if (params.signType === 'SHA256withRSA') {
+        rsp.signType = 'SHA256withRSA';
+      }
 
       log.info("VerifyRSAsignature success.");
       return res.status(200).json(rsp);

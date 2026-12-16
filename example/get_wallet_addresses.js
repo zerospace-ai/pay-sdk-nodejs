@@ -1,8 +1,6 @@
 const fs = require('fs');
 const yaml = require('js-yaml');
 const { CryptoPaySDK } = require('..');
-const { RSAApi } = require('../api/api_rsa');
-const { toStringMap } = require('../rsa_utils/rsa_utils');
 
 (async () => {
   try {
@@ -13,17 +11,17 @@ const { toStringMap } = require('../rsa_utils/rsa_utils');
       platformPubKey: conf.PlatformPubKey,
       platformRiskPubKey: conf.PlatformRiskPubKey,
       rsaPrivateKey: conf.RsaPrivateKey,
+      endpoint: conf.Endpoint,
+      signVersion: conf.SignVersion, // 'v2' (default) or 'v1'
     });
 
     const openId = conf.UserOpenId;
     const chainIDs = conf.ChainIDs;
-    const { data } = await sdk.getWalletAddresses(openId, chainIDs);
+    const { data, rawBody } = await sdk.getWalletAddresses(openId, chainIDs);
     console.log('Response:', JSON.stringify(data, null, 2));
 
     if (data && data.code === 1 && data.sign != "") {
-      const rsa = new RSAApi(sdk.sdk);
-      const mapObj = toStringMap(JSON.stringify(data));
-      await rsa.verifyRSAsignature(mapObj, data.sign);
+      sdk.verifyResponseSignature(rawBody);
       console.log('VerifyRSAsignature success');
     } else {
       console.log('Skip RSA verify since code != 1');

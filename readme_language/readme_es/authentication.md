@@ -87,3 +87,43 @@ Los datos devueltos por la plataforma también contendrán un campo `sign`, que 
 Después de que el comerciante reciba la respuesta, debe utilizar `PlatformPubKey` (la clave pública de la plataforma) en `config.yaml` para verificar esta firma y garantizar que los datos no hayan sido manipulados.
 
 > **💡 Consejo:** El Node.js SDK proporciona el método `verifyRSAsignature(mapObj, data.sign)` para que los desarrolladores verifiquen rápidamente los datos devueltos por la plataforma.
+
+---
+
+## 5. Firma v1 / v2 y cambio de versión
+
+> **Obsoleto (Deprecated):** La verificación con firma v1 (MD5 + MD5withRSA) está **obsoleta (Deprecated)**. Debe usar la nueva **verificación v2** (`signVersion: 2` + `nonce` + `HMAC-SHA256` + `SHA256withRSA`); v1 se mantiene solo temporalmente durante la transición.
+
+El SDK admite ambas versiones de firma, **usa v2 de forma predeterminada** y envía automáticamente el encabezado `signVersion: 2`. Los comerciantes en **período de transición** (valor predeterminado de la plataforma) pueden usar v1 y v2 a la vez y cambiar una API cada vez. Cuando la plataforma cambia un comerciante a **solo v2**, las solicitudes v1 se rechazan.
+
+| Elemento | v1 (obsoleta / Deprecated) | v2 (predeterminada / recomendada) |
+| :--- | :--- | :--- |
+| `signVersion` | Ninguna | `2` |
+| Firma de solicitud `sign` | `MD5` | `HMAC-SHA256` |
+| `clientSign` | `MD5withRSA` | `SHA256withRSA` |
+| Protección contra repetición | Ninguna | Encabezado `nonce`; `timestamp` con un margen de ±300 segundos |
+| Firma de respuesta / callback | `MD5withRSA` | Comerciantes solo v2: `SHA256withRSA`; período de transición: `MD5withRSA` |
+
+Cadena a firmar en v2 (ruta sin dominio ni cadena de consulta):
+
+```text
+METHOD\nPATH\nTIMESTAMP\nNONCE\nPARAM_STRING
+```
+
+- Cada `nonce` se puede usar una sola vez, así que vuelva a firmar antes de cada reintento.
+- La verificación de respuestas y callbacks elige el algoritmo según el `signType` devuelto, sin importar la versión de la solicitud. Los callbacks pueden llegar como formulario o JSON.
+
+```js
+const sdk = new CryptoPaySDK({
+  apiKey, apiSecret, platformPubKey, platformRiskPubKey, rsaPrivateKey,
+  signVersion: 'v2', // v2 por defecto (recomendada); v1 está obsoleta (Deprecated)
+});
+const { data, rawBody } = await sdk.newOrder({ outOrderNo: 'T1', tokenId: 6, quantity: '0.01' });
+
+// Verificar una respuesta
+sdk.verifyResponseSignature(rawBody);
+
+// Verificar un callback (formulario o JSON)
+const params = sdk.parseCallbackParams(rawCallbackBody);
+sdk.verifyCallbackSignature(params); // verifyRiskCallbackSignature: /withdrawal/order/check
+```
